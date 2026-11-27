@@ -41,7 +41,7 @@ Aplikacja obsługuje wielu prowadzących i wiele zaliczeń. Interfejs po polsku.
   (`auth.api.createUser`, rola `admin`) tylko wtedy, gdy tego e-maila nie ma
   w bazie. Istniejącego konta nie rusza.
 - Utrata hasła bez innego superadmina:
-  `docker compose exec app pnpm reset-password <email>`.
+  `docker compose exec app node scripts/reset-password.ts <email>`.
 
 ## 3. Model dziedziny
 
@@ -523,10 +523,11 @@ Node 24 (LTS) w obrazie i lokalnie; menedżer pakietów pnpm.
   `compose.yaml` i `.env`; wdrożenie = `IMAGE_TAG` w `.env` +
   `docker compose up -d`; wycofanie = poprzedni tag — migracje zgodne wstecz
   (dodaj teraz, usuń w kolejnym wydaniu) i `pg_dump` przed `up -d` (README).
-- Start kontenera: `prisma migrate deploy` → skrypt pierwszego superadmina →
-  `node .output/server/index.mjs`. Obraz zawiera produkcyjne `node_modules`
-  (CLI Prisma, bez narzędzi deweloperskich), skrypty `seed-admin` i
-  `reset-password` oraz `HEALTHCHECK` na stronę logowania.
+- Start kontenera (`scripts/start.ts`): `prisma migrate deploy` → skrypt pierwszego
+  superadmina → serwer z `.output`. Obraz distroless (bez powłoki i pnpm) zawiera
+  produkcyjne `node_modules` (CLI Prisma i biblioteki skryptów; paczki tylko dla
+  frontendu są w `devDependencies`, bo Nitro bundluje serwer), skrypty `seed-admin`,
+  `reset-password`, `reset-2fa` oraz `HEALTHCHECK` na stronę logowania.
 - Env (walidowane przez t3-env; brak = aplikacja nie startuje), `.env` na VPS
   poza repo, `.env.example` w repo: `IMAGE`, `IMAGE_TAG`, `PROXY_NETWORK`, `DB_NETWORK`, `DATABASE_URL`,
   `BETTER_AUTH_SECRET`, `APP_PUBLIC_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`,

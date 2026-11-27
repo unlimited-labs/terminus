@@ -84,6 +84,9 @@ w Europejskim Obszarze Gospodarczym (klauzula informacyjna, pkt 10).
 | `pnpm reset-password <email>` | Nowe hasło dla konta prowadzącego                                         |
 | `pnpm reset-2fa <email>`      | Reset 2FA konta (np. superadmin bez klucza i telefonu)                    |
 
+W kontenerze nie ma pnpm ani powłoki: `docker compose exec app node scripts/reset-password.ts <email>`
+(analogicznie `scripts/reset-2fa.ts`).
+
 ## Technologie
 
 TanStack Start, React 19, Prisma 7, PostgreSQL, Better Auth, Tailwind CSS 4,
