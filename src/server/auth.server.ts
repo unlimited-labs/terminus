@@ -137,12 +137,13 @@ export const auth = betterAuth({
   // Panel kont woła auth.api po stronie serwera; przez HTTP nikt nie podszyje się ani nie usunie konta.
   // Link wysyła wyłącznie `requestLink` (ograniczenia i jednakowa odpowiedź), a weryfikuje strona wejścia.
   // Link do hasła zakłada i wysyła `password-link.server.ts` (limity, jednakowa odpowiedź); OTP mailem wyłączone.
+  // GET /reset-password/:token zostaje włączony: disabledPaths porównuje ścieżki dosłownie, więc wzorca z `:token`
+  // nie da się tu wyłączyć, a endpoint i tak wymaga ważnego tokenu i przekierowuje tylko na zaufane originy.
   disabledPaths: [
     ...Object.values(adminPlugin.endpoints).map((e) => e.path),
     "/sign-in/magic-link",
     MAGIC_LINK_PATH,
     "/request-password-reset",
-    "/reset-password/:token",
     "/two-factor/send-otp",
     "/two-factor/verify-otp",
     // Usuwanie sposobów robi `factor-ops.server.ts` (blokada wiersza: nie da się usunąć ostatniego).
