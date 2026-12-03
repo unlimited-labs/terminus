@@ -186,6 +186,7 @@ export function copyExam(
           enrollmentOpensAt: true,
           requireEmailLogin: true,
           showSlotTimes: true,
+          showEnrolledAt: true,
           rosters: {
             select: {
               name: true,

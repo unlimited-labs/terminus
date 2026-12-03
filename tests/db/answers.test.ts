@@ -2,6 +2,7 @@ import { expect, test } from "vitest"
 
 import { runBoardCommand } from "@/server/board-ops.server"
 import { db } from "@/server/db.server"
+import { loadSchedule } from "@/server/exam-state.server"
 
 import { createExam, enroll, inDays } from "./fixtures"
 
@@ -101,4 +102,23 @@ test("Cofnij po wypisaniu całego zespołu (osoba po osobie) przywraca odpowiedz
   ])
   const slots = await db.enrollment.findMany({ where: { examId }, select: { slotId: true } })
   expect(slots).toEqual([{ slotId: enrolled.slotId }, { slotId: enrolled.slotId }])
+})
+
+test("harmonogram: tylko odpowiedzi na pola „Pokazuj uczestnikom”, czas zapisu tylko po włączeniu", async () => {
+  const { examId } = await createExam({
+    maxTeamSize: 2,
+    // „Uwagi” w starym kształcie, bez `public`: wiersze sprzed tej opcji.
+    fields: [{ ...fields[0]!, public: true }, fields[1]!],
+    rosters: { g1: { students: ["1", "2"], slots: [inDays(1)] } },
+  })
+  await enroll(examId, ["1", "2"], { title: "Robot", notes: "tajne" })
+
+  const hidden = (await loadSchedule(examId))!.slots[0]!
+  expect(hidden.answers).toEqual([{ label: "Tytuł projektu", value: "Robot" }])
+  expect(hidden.enrolledAt).toBeNull()
+  expect(JSON.stringify(hidden)).not.toContain("tajne")
+
+  await db.exam.update({ where: { id: examId }, data: { showEnrolledAt: true } })
+  const shown = (await loadSchedule(examId))!.slots[0]!
+  expect(shown.enrolledAt).toBeInstanceOf(Date)
 })

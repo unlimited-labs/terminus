@@ -1,4 +1,4 @@
-export type ExamField = { id: string; label: string; required: boolean }
+export type ExamField = { id: string; label: string; required: boolean; public: boolean }
 
 export type Answers = Record<string, string>
 

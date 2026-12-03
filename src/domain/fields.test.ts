@@ -3,8 +3,8 @@ import { expect, test } from "vitest"
 import { checkAnswers, cleanAnswers, filledAnswers, type ExamField } from "./fields"
 
 const fields: ExamField[] = [
-  { id: "title", label: "Tytuł projektu", required: true },
-  { id: "notes", label: "Uwagi", required: false },
+  { id: "title", label: "Tytuł projektu", required: true, public: false },
+  { id: "notes", label: "Uwagi", required: false, public: false },
 ]
 
 test("przycina odpowiedzi, pomija puste i nieznane pola", () => {

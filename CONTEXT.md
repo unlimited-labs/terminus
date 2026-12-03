@@ -20,6 +20,9 @@ _Avoid_: Kolejka, pozycja w kolejce
 Ustawienie zaliczenia („Pokazuj godziny zaliczenia”, domyślnie włączone). Wyłączone chowa godziny slotów w widokach studenta (prowadzący dalej widzi godziny); dzień zostaje widoczny, a godziny nie są tajemnicą (ukrywa je tylko interfejs).
 _Avoid_: Tryb bez godzin
 
+**Czas zapisu**:
+Chwila, w której zespół się zapisał (najwcześniejsza w zespole). Prowadzący widzi ją zawsze; studenci w harmonogramie tylko po włączeniu „Pokaż czas zapisu uczestnikom”. Rozstrzyga spory o ten sam temat.
+
 **Okno**:
 Ciągły przedział czasu w konkretnym dniu podany przez prowadzącego, jednorazowo dzielony na sloty równej długości; po ich utworzeniu nie istnieje jako osobny byt.
 _Avoid_: Zakres, blok

@@ -19,6 +19,7 @@ const settings = {
   maxTeamSize: 1,
   assignmentMode: "RANDOM" as const,
   showSlotTimes: true,
+  showEnrolledAt: false,
   fields: [],
   opensDate: "",
   opensTime: "",

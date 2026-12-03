@@ -38,6 +38,7 @@ export const examDetailOutput = z.object({
   assignmentMode,
   requireEmailLogin: z.boolean(),
   showSlotTimes: z.boolean(),
+  showEnrolledAt: z.boolean(),
   enrollmentOpensAt: instant.nullable(),
   emailLoginAvailable: z.boolean(),
   teachers: z.array(
@@ -49,7 +50,9 @@ export const examDetailOutput = z.object({
     }),
   ),
   rosters: z.array(z.object({ id: z.string(), name: z.string() })),
-  fields: z.array(z.object({ id: z.string(), label: z.string(), required: z.boolean() })),
+  fields: z.array(
+    z.object({ id: z.string(), label: z.string(), required: z.boolean(), public: z.boolean() }),
+  ),
   slots: z.array(
     z.object({ id: z.string(), rosterId: z.string(), startsAt: instant, endsAt: instant }),
   ),
@@ -60,6 +63,7 @@ export const examDetailOutput = z.object({
       lastName: z.string(),
       rosterId: z.string(),
       slotId: z.string().nullable(),
+      enrolledAt: instant.nullable().describe("Chwila zapisu; `null` = niezapisany"),
       answers: z.record(z.string(), z.string()),
       grade: z.enum(GRADES).nullable(),
       gradeComment: z.string().nullable(),

@@ -13,7 +13,13 @@ import { TableCell, TableRow } from "@/components/ui/table"
 import { dragId, parseDragId, type BoardCommand } from "@/domain/board"
 import type { ExamField } from "@/domain/fields"
 import { fullName, personLabel } from "@/domain/schedule"
-import { formatDayShort, formatSlotTime, warsawTime } from "@/domain/time"
+import {
+  formatDayShort,
+  formatEnrolledAt,
+  formatSlotTime,
+  teamEnrolledAt,
+  warsawTime,
+} from "@/domain/time"
 import type { ExamDetail } from "@/server/exam-state.server"
 
 type Person = ExamDetail["people"][number]
@@ -318,6 +324,7 @@ export function BoardSlotRow({
   const label = `slot ${formatDayShort(slot.startsAt)} ${warsawTime(slot.startsAt)}`
   const { attach, attachHandle, tone } = useSlotDnd(slot, team, maxTeamSize, label)
   const [adding, setAdding] = useState(false)
+  const enrolledAt = teamEnrolledAt(team.map((p) => p.enrolledAt))
   return (
     <TableRow
       ref={attach}
@@ -373,6 +380,11 @@ export function BoardSlotRow({
             onCommand={onCommand}
             onDone={() => setAdding(false)}
           />
+        )}
+        {enrolledAt && (
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            {formatEnrolledAt(enrolledAt)}
+          </p>
         )}
         {fields.length > 0 && team[0] && (
           <SlotAnswers

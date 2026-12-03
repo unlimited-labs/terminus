@@ -1,13 +1,16 @@
+import { ClockIcon } from "lucide-react"
 import { useState } from "react"
 
 import { hasManyRosters, rosterNames } from "@/components/roster-choice"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { fullName, isFreeTeamSlot } from "@/domain/schedule"
 import {
   formatDay,
   formatDayShort,
+  formatEnrolledAt,
   formatSlotTime,
   slotNumber,
   slotNumbering,
@@ -230,6 +233,25 @@ function DayTimeline(day: DayProps) {
   )
 }
 
+/** Czas zapisu pod zegarem po prawej: dymek po najechaniu, tekst po rozwinięciu (dotyk nie ma najechania). */
+function EnrolledAtMark({ enrolledAt, open }: { enrolledAt: Date | null; open: boolean }) {
+  if (!enrolledAt) return null
+  const text = formatEnrolledAt(enrolledAt)
+  return (
+    <Tooltip>
+      {/* span, nie przycisk: kafelek sam jest przyciskiem, a czas jest też w jego aria-label */}
+      <TooltipTrigger
+        render={<span aria-hidden />}
+        className="ml-auto flex shrink-0 items-center gap-1 self-center text-xs opacity-75 tabular-nums"
+      >
+        {open && text}
+        <ClockIcon className="size-3.5" />
+      </TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** `number`: numer slotu zamiast godziny; `null` = godzina startu. */
 function SlotBody({
   slot,
@@ -244,6 +266,7 @@ function SlotBody({
   open: boolean
   rosterName?: string
 }) {
+  const line = open ? "block" : "block truncate"
   return (
     <>
       <span
@@ -251,10 +274,29 @@ function SlotBody({
       >
         {number === null ? warsawTime(slot.startsAt) : `Slot ${number}`}
       </span>
-      <span className={open ? "min-w-0" : "min-w-0 truncate"}>{label}</span>
+      <span className="min-w-0">
+        <span className={line}>{label}</span>
+        {/* Pola „Pokazuj uczestnikom”, każde w osobnej linii; kolejność stała, etykiety mogą się powtarzać. */}
+        {slot.answers.map((a, i) => (
+          <span key={i} className={`${line} text-xs`}>
+            <span className="opacity-75">{a.label}: </span>
+            <span className="font-semibold">{a.value}</span>
+          </span>
+        ))}
+      </span>
+      <EnrolledAtMark enrolledAt={slot.enrolledAt} open={open} />
       {rosterName && <span className="ml-auto shrink-0 text-xs opacity-75">{rosterName}</span>}
     </>
   )
+}
+
+/** Opis zajętego slotu dla czytnika ekranu: zespół, odpowiedzi i czas zapisu. */
+function takenA11y(slot: Slot, names: string, when: string, kind: Kind) {
+  return [
+    `${when}, ${KINDS[kind].a11y}: ${names}`,
+    ...slot.answers.map((a) => `${a.label}: ${a.value}`),
+    ...(slot.enrolledAt ? [formatEnrolledAt(slot.enrolledAt)] : []),
+  ].join(", ")
 }
 
 /** Położenie kafelka na osi godzin; `null` = zwykły wiersz listy (bez godzin). */
@@ -294,7 +336,8 @@ function SlotBlock({
   const tone = picked ? PICKED_TONE : KINDS[kind].tone
   const { at, style } = blockLayout(box, open)
   const className = `${at} flex gap-3 rounded-lg px-3 text-left text-sm ${tone} ${
-    open ? "z-10 items-start py-2 shadow-lg" : "items-center overflow-hidden"
+    // Bezpieczne centrowanie: za wysoka treść (kilka odpowiedzi w krótkim slocie) traci dół, nie nazwiska.
+    open ? "z-10 items-start py-2 shadow-lg" : "items-center-safe overflow-hidden"
   } ${pulse ? "animate-slot-pulse" : ""}`
   const a11yWhen = number === null ? formatSlotTime(slot) : `slot ${number}`
   const body = (
@@ -310,7 +353,7 @@ function SlotBlock({
       : slot.team.length > 0
         ? {
             "aria-expanded": open,
-            "aria-label": `${a11yWhen}, ${KINDS[kind].a11y}: ${names}`,
+            "aria-label": takenA11y(slot, names, a11yWhen, kind),
             onClick: () => setOpen(!open),
           }
         : undefined

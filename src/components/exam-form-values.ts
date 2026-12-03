@@ -17,6 +17,7 @@ export function examFormValues(
     | "assignmentMode"
     | "requireEmailLogin"
     | "showSlotTimes"
+    | "showEnrolledAt"
     | "fields"
     | "enrollmentOpensAt"
   >,
@@ -30,6 +31,7 @@ export function examFormValues(
       assignmentMode: "RANDOM",
       requireEmailLogin: false,
       showSlotTimes: true,
+      showEnrolledAt: false,
       fields: [],
       opensDate: "",
       opensTime: "",
@@ -44,6 +46,7 @@ export function examFormValues(
     assignmentMode: exam.assignmentMode,
     requireEmailLogin: exam.requireEmailLogin,
     showSlotTimes: exam.showSlotTimes,
+    showEnrolledAt: exam.showEnrolledAt,
     fields: exam.fields,
     opensDate: opensAt ? warsawDay(opensAt) : "",
     opensTime: opensAt ? warsawTime(opensAt) : "",

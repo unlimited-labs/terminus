@@ -244,6 +244,7 @@ const examForm = {
   assignmentMode: "RANDOM",
   requireEmailLogin: false,
   showSlotTimes: true,
+  showEnrolledAt: false,
   fields: [],
   opensDate: "",
   opensTime: "",

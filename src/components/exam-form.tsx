@@ -97,6 +97,14 @@ export function ExamForm({
             />
           )}
         </form.AppField>
+        <form.AppField name="showEnrolledAt">
+          {(field) => (
+            <field.CheckboxField
+              label="Pokaż czas zapisu uczestnikom"
+              hint="Studenci widzą w harmonogramie, kiedy zespół się zapisał. Ty widzisz to zawsze."
+            />
+          )}
+        </form.AppField>
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-sm font-semibold">
             Start zapisów (puste = od razu po utworzeniu)
@@ -127,6 +135,14 @@ export function ExamForm({
                     <form.AppField name={`fields[${i}].required`}>
                       {(f) => <f.CheckboxField label="wymagane" />}
                     </form.AppField>
+                    <form.AppField name={`fields[${i}].public`}>
+                      {(f) => (
+                        <f.CheckboxField
+                          label="Pokazuj uczestnikom"
+                          hint="W harmonogramie, także odpowiedzi już wpisane."
+                        />
+                      )}
+                    </form.AppField>
                     <Button
                       type="button"
                       variant="ghost"
@@ -149,6 +165,7 @@ export function ExamForm({
                         id: crypto.randomUUID().slice(0, 8),
                         label: "",
                         required: false,
+                        public: false,
                       })
                     }
                   >

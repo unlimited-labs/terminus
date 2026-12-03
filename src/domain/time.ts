@@ -1,5 +1,5 @@
 import { TZDate, tz } from "@date-fns/tz"
-import { format, isSameDay, isSameMonth, isSameYear } from "date-fns"
+import { format, isSameDay, isSameMonth, isSameYear, min as earliest } from "date-fns"
 import { pl } from "date-fns/locale"
 
 import type { Interval } from "./slots.ts"
@@ -78,6 +78,17 @@ export function formatDateRange(first: Date, last: Date, now: Date): string {
   if (isSameDay(first, last, { in: warsaw })) return label(last)
   if (isSameMonth(first, last, { in: warsaw })) return `${formatWarsaw(first, "d")}–${label(last)}`
   return `${label(first)} – ${label(last)}`
+}
+
+/** "zapis 20.11, 15:26:10" w strefie Europe/Warsaw. */
+export function formatEnrolledAt(date: Date): string {
+  return `zapis ${formatWarsaw(date, "d.MM, H:mm:ss")}`
+}
+
+/** Czas zapisu zespołu: najwcześniejszy (prowadzący mógł dopisać osobę później); `null` = nikt. */
+export function teamEnrolledAt(dates: (Date | null)[]): Date | null {
+  const known = dates.filter((d) => d !== null)
+  return known.length > 0 ? earliest(known) : null
 }
 
 /** "wt 6.10" w strefie Europe/Warsaw. */

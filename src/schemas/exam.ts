@@ -14,6 +14,7 @@ const examFieldSchema = z.object({
   id: z.string().min(1).max(40),
   label: z.string().trim().min(1, "Podaj nazwę pola.").max(60, tooLong(60)),
   required: z.boolean(),
+  public: z.boolean().describe("Odpowiedź widać w harmonogramie studentów obok nazwisk zespołu"),
 })
 
 export const answersSchema = z.record(z.string(), z.string().max(500, tooLong(500)))
@@ -38,6 +39,7 @@ export const examSchema = z.object({
   assignmentMode,
   requireEmailLogin: z.boolean(),
   showSlotTimes: z.boolean(),
+  showEnrolledAt: z.boolean().describe("Harmonogram studentów pokazuje, kiedy zespół się zapisał"),
   fields: z
     .array(examFieldSchema)
     .max(EXAM_FIELDS_MAX, `Najwyżej ${EXAM_FIELDS_MAX} dodatkowych pól.`),

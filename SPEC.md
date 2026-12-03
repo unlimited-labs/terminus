@@ -69,6 +69,10 @@ interfejsu i komunikaty.
 - Każdy, kto ma link, widzi wszystkie sloty (także wolne) z imionami
   i nazwiskami zapisanych, bez wpisywania indeksu. Numery indeksów nie są
   pokazywane. Nie ma publicznej listy zaliczeń.
+- Czas zapisu (2026-12-03): prowadzący widzi go zawsze (tablica, `get_exam`
+  jako `people[].enrolledAt`); studenci tylko po włączeniu "Pokaż czas zapisu
+  uczestnikom". To `Enrollment.createdAt`: przeniesienie na tablicy go zachowuje,
+  wypisanie i ponowny zapis (także Cofnij wypisania) daje nowy.
 - Oś czasu (najpierw pod telefon; wybrana z prototypu 2026-10-01, gałąź
   `prototyp-harmonogram`): nad nią zakładki dni z liczbą wolnych slotów (przy
   jednym dniu bez zakładek), na starcie wybrany pierwszy dzień z wolnym slotem.
@@ -176,8 +180,9 @@ interfejsu i komunikaty.
 - Dodatkowe pola (2026-10-01): wypełnia student przy zapisie, raz na zespół
   (wartości wspólne dla zespołu/slotu; brak wymaganego = zapis odrzucony,
   komunikat "Uzupełnij: …"). Widoczne na bilecie, na tablicy prowadzącego
-  (✎ poprawia odpowiedzi zespołu) i jako kolumny eksportu CSV; nie w publicznym
-  harmonogramie. Osoba dołączana na tablicy do istniejącego zespołu przejmuje
+  (✎ poprawia odpowiedzi zespołu) i jako kolumny eksportu CSV. W publicznym
+  harmonogramie tylko pola ze znacznikiem "Pokazuj uczestnikom" (2026-12-03,
+  filtr na serwerze w `loadSchedule`); stare pola bez znacznika są ukryte. Osoba dołączana na tablicy do istniejącego zespołu przejmuje
   jego odpowiedzi; przeniesiony cały zespół zachowuje swoje. Duplikat kopiuje
   definicje pól.
 - Prowadzący zaliczenia (2026-10-07): zaliczenie ma jednego lub kilku

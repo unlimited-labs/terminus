@@ -17,6 +17,7 @@ test("start zapisów 2026-10-06 09:00 przechodzi przez schemat zaliczenia", () =
     assignmentMode: "MANUAL",
     requireEmailLogin: false,
     showSlotTimes: true,
+    showEnrolledAt: false,
     fields: [],
     opensDate: "2026-10-06",
   }

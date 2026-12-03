@@ -1,14 +1,22 @@
 import { z } from "zod"
 
-import type { Answers, ExamField } from "../domain/fields.ts"
+import { filledAnswers, type Answers, type ExamField } from "../domain/fields.ts"
 import { examPhase } from "../domain/schedule.ts"
+import { teamEnrolledAt } from "../domain/time.ts"
 
 import { db } from "./db.server.ts"
 import { emailLoginAvailable } from "./env.server.ts"
 import type { Tx } from "./exam-access.server.ts"
 
 // Sam kształt, bez limitów formularza: zaostrzenie limitu nie może zablokować odczytu starych danych.
-const storedFields = z.array(z.object({ id: z.string(), label: z.string(), required: z.boolean() }))
+const storedFields = z.array(
+  z.object({
+    id: z.string(),
+    label: z.string(),
+    required: z.boolean(),
+    public: z.boolean().default(false),
+  }),
+)
 const storedAnswers = z.record(z.string(), z.string())
 
 export const parseFields = (json: unknown): ExamField[] => storedFields.parse(json)
@@ -29,6 +37,7 @@ export async function loadExam(examId: string, client: Tx = db) {
       assignmentMode: true,
       requireEmailLogin: true,
       showSlotTimes: true,
+      showEnrolledAt: true,
       enrollmentOpensAt: true,
       fields: true,
       teachers: {
@@ -40,6 +49,7 @@ export async function loadExam(examId: string, client: Tx = db) {
         select: {
           studentNumber: true,
           slotId: true,
+          createdAt: true,
           answers: true,
           grade: true,
           gradeComment: true,
@@ -77,6 +87,7 @@ export async function loadExam(examId: string, client: Tx = db) {
       return {
         ...e,
         slotId: enrollment?.slotId ?? null,
+        enrolledAt: enrollment?.createdAt ?? null,
         answers: enrollment ? parseAnswers(enrollment.answers) : {},
         grade: enrollment?.grade ?? null,
         gradeComment: enrollment?.gradeComment ?? null,
@@ -107,6 +118,7 @@ export async function loadSchedule(examId: string) {
         assignmentMode: true,
         requireEmailLogin: true,
         showSlotTimes: true,
+        showEnrolledAt: true,
         fields: true,
         enrollmentOpensAt: true,
         teachers: { orderBy: { name: "asc" }, select: { name: true } },
@@ -122,13 +134,20 @@ export async function loadSchedule(examId: string) {
         startsAt: true,
         endsAt: true,
         enrollments: {
-          select: { entry: { select: { firstName: true, lastName: true } } },
+          select: {
+            createdAt: true,
+            answers: true,
+            entry: { select: { firstName: true, lastName: true } },
+          },
           orderBy: { entry: { lastName: "asc" } },
         },
       },
     }),
   ])
   if (!exam) return null
+  const fields = parseFields(exam.fields)
+  // Na serwerze: odpowiedzi na pola bez `public` i czas zapisu bez zgody prowadzącego nie wychodzą do przeglądarki.
+  const publicFields = fields.filter((f) => f.public)
   return {
     name: exam.name,
     description: exam.description,
@@ -138,12 +157,19 @@ export async function loadSchedule(examId: string) {
     requireEmailLogin: exam.requireEmailLogin,
     showSlotTimes: exam.showSlotTimes,
     opensAt: exam.enrollmentOpensAt,
-    fields: parseFields(exam.fields),
+    fields,
     rosters: exam.rosters,
     now: new Date(),
-    slots: slots.map(({ enrollments, ...slot }) => ({
-      ...slot,
-      team: enrollments.map((e) => e.entry),
-    })),
+    slots: slots.map(({ enrollments, ...slot }) => {
+      const first = enrollments[0]
+      return {
+        ...slot,
+        team: enrollments.map((e) => e.entry),
+        answers: first ? filledAnswers(publicFields, parseAnswers(first.answers)) : [],
+        enrolledAt: exam.showEnrolledAt
+          ? teamEnrolledAt(enrollments.map((e) => e.createdAt))
+          : null,
+      }
+    }),
   }
 }

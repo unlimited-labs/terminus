@@ -8,7 +8,7 @@ import { withExamLock } from "@/server/exam-access.server"
 type ExamFixture = {
   maxTeamSize?: number
   assignmentMode?: "RANDOM" | "MANUAL"
-  fields?: { id: string; label: string; required: boolean }[]
+  fields?: { id: string; label: string; required: boolean; public?: boolean }[]
   rosters: Record<string, { students: string[]; slots: Date[] }>
 }
 

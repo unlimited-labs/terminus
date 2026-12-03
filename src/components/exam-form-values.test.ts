@@ -11,6 +11,7 @@ const exam = {
   assignmentMode: "MANUAL" as const,
   requireEmailLogin: true,
   showSlotTimes: false,
+  showEnrolledAt: true,
   fields: [],
   enrollmentOpensAt: null,
 }
@@ -24,6 +25,7 @@ test("nowe zaliczenie: wartości domyślne", () => {
     assignmentMode: "RANDOM",
     requireEmailLogin: false,
     showSlotTimes: true,
+    showEnrolledAt: false,
     fields: [],
     opensDate: "",
     opensTime: "",
@@ -50,6 +52,7 @@ test("zaliczenie bez daty otwarcia: puste pola daty i godziny", () => {
     assignmentMode: "MANUAL",
     requireEmailLogin: true,
     showSlotTimes: false,
+    showEnrolledAt: true,
     fields: [],
     opensDate: "",
     opensTime: "",
