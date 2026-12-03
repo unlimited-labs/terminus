@@ -136,12 +136,7 @@ export function ExamForm({
                       {(f) => <f.CheckboxField label="wymagane" />}
                     </form.AppField>
                     <form.AppField name={`fields[${i}].public`}>
-                      {(f) => (
-                        <f.CheckboxField
-                          label="Pokazuj uczestnikom"
-                          hint="W harmonogramie, także odpowiedzi już wpisane."
-                        />
-                      )}
+                      {(f) => <f.CheckboxField label="pokazuj uczestnikom" />}
                     </form.AppField>
                     <Button
                       type="button"
