@@ -95,7 +95,7 @@ test("po zapisie ustawień formularz bierze zmianę z drugiej karty", async ({ p
   const url = `/zaliczenia/${exams().liveSettings}?tab=ustawienia`
   await login(page)
   await page.goto(url)
-  const name = await hydrated(page.getByLabel("Nazwa (z nazwą przedmiotu)"))
+  const name = await hydrated(page.getByLabel("Nazwa", { exact: true }))
   await name.fill("Ustawienia A E2E")
   await page.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(page.getByText("Zapisano zmiany.")).toBeVisible()
@@ -103,13 +103,13 @@ test("po zapisie ustawień formularz bierze zmianę z drugiej karty", async ({ p
 
   const other = await sameSessionPage(page, browser)
   await other.goto(url)
-  await (await hydrated(other.getByLabel("Opis i miejsce"))).fill("Sala B")
+  await (await hydrated(other.getByLabel("Opis", { exact: true }))).fill("Sala B")
   await other.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(other.getByText("Zapisano zmiany.")).toBeVisible()
   await other.close()
 
   // Sygnał kanału zmian odświeża dane pod otwartym, już zapisanym formularzem.
-  await expect(page.getByLabel("Opis i miejsce")).toHaveValue("Sala B")
+  await expect(page.getByLabel("Opis", { exact: true })).toHaveValue("Sala B")
   await expect(name).toHaveValue("Ustawienia A E2E")
 })
 

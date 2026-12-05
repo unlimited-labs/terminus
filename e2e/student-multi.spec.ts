@@ -33,7 +33,8 @@ test("prowadzący ustawia dwa zapisy; wybór slot po slocie, bilet mówi ile bra
   await login(page)
   await page.goto(`/zaliczenia/${exams().multiManual}`)
   await page.getByRole("tab", { name: "Ustawienia" }).click()
-  await page.getByLabel(/Liczba zapisów na osobę/).fill("2")
+  await page.getByRole("button", { name: "Zapisy", exact: true }).click()
+  await page.getByLabel("Liczba zapisów", { exact: true }).fill("2")
   await page.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(page.getByText("Zapisano zmiany.")).toBeVisible()
 

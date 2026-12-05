@@ -35,7 +35,7 @@ test("zmiana nazwy zaliczenia widoczna na liście bez przeładowania", async ({ 
   await expect(page.getByText("Stara nazwa E2E")).toBeVisible()
   await page.getByText("Stara nazwa E2E").click()
   await page.getByRole("tab", { name: "Ustawienia" }).click()
-  await page.getByLabel("Nazwa (z nazwą przedmiotu)").fill("Nowa nazwa E2E")
+  await page.getByLabel("Nazwa", { exact: true }).fill("Nowa nazwa E2E")
   await page.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Nowa nazwa E2E" })).toBeVisible()
   await expect(page).toHaveTitle("Nowa nazwa E2E — Terminus")

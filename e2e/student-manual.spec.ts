@@ -28,6 +28,7 @@ test("prowadzący zmienia sposób przy otwartej stronie: dane zostają, strona p
   await login(admin)
   await admin.goto(`/zaliczenia/${exams().modeSwitch}`)
   await admin.getByRole("tab", { name: "Ustawienia" }).click()
+  await admin.getByRole("button", { name: "Zapisy", exact: true }).click()
   await admin.getByRole("button", { name: "Ręczny" }).click()
   await admin.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(admin.getByText("Zapisano zmiany.")).toBeVisible()
@@ -48,7 +49,8 @@ test("prowadzący wyłącza godziny: student widzi numery slotów, tablica dalej
   await login(admin)
   await admin.goto(`/zaliczenia/${exams().noTimes}`)
   await admin.getByRole("tab", { name: "Ustawienia" }).click()
-  await admin.getByRole("checkbox", { name: "Pokazuj godziny zaliczenia" }).uncheck()
+  await admin.getByRole("button", { name: "Dostęp i widoczność" }).click()
+  await admin.getByRole("switch", { name: "Pokazuj godziny" }).click()
   await admin.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(admin.getByText("Zapisano zmiany.")).toBeVisible()
 

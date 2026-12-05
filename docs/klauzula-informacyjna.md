@@ -3,7 +3,7 @@
 Tekst wyświetlany pod formularzem zapisu i w oknie logowania mailem na stronie
 `/z/<uuid>`. Wpisany w kod aplikacji (`src/components/privacy-notice.tsx`); zmiana
 tekstu = zmiana tego pliku i kodu. Jeden tekst dla wszystkich zaliczeń; różni się
-tylko punkt 4 (zależnie od opcji „Wymagaj logowania mailem”).
+tylko punkt 4 (zależnie od opcji „Logowanie mailem”).
 
 Źródło: klauzula AGH "Kandydat na studia lub student", wersja 0.6.2 z 3.10.2022,
 <https://bezpieczenstwo.agh.edu.pl/ochrona-danych-osobowych/kandydat-na-studia-lub-student>.

@@ -6,6 +6,7 @@ import type { z } from "zod"
 
 import { hasManyRosters } from "@/components/roster-choice"
 import { Button } from "@/components/ui/button"
+import { FieldHelp } from "@/components/field-help"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { firstIssue, resultOk } from "@/messages.pl"
@@ -39,28 +41,43 @@ function FieldErrors({ id }: { id: string }) {
   )
 }
 
-/** Etykieta (z opcjonalnym przyciskiem obok), kontrolka i komunikat błędu pola `id`. */
+/** Etykieta z [?] i opcjonalnym przyciskiem na końcu wiersza. */
+function FieldLabel({
+  label,
+  help,
+  action,
+  ...props
+}: Omit<React.ComponentProps<typeof Label>, "children"> & {
+  label: string
+  help?: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Label {...props}>{label}</Label>
+      {help && <FieldHelp label={label}>{help}</FieldHelp>}
+      {action && <div className="ml-auto">{action}</div>}
+    </div>
+  )
+}
+
+/** Etykieta (z [?] i opcjonalnym przyciskiem obok), kontrolka i komunikat błędu pola `id`. */
 function FieldShell({
   id,
   label,
+  help,
   action,
   children,
 }: {
   id: string
   label: string
+  help?: string
   action?: ReactNode
   children: ReactNode
 }) {
   return (
     <div className="grid gap-1.5">
-      {action ? (
-        <div className="flex items-baseline justify-between">
-          <Label htmlFor={id}>{label}</Label>
-          {action}
-        </div>
-      ) : (
-        <Label htmlFor={id}>{label}</Label>
-      )}
+      <FieldLabel htmlFor={id} label={label} help={help} action={action} />
       {children}
       <FieldErrors id={`${id}-errors`} />
     </div>
@@ -69,6 +86,7 @@ function FieldShell({
 
 type TextFieldProps = {
   label: string
+  help?: string
   type?: "text" | "email" | "password" | "date" | "time"
   autoComplete?: string
   multiline?: boolean
@@ -98,6 +116,7 @@ function ShowPassword({ shown, onToggle }: { shown: boolean; onToggle: (shown: b
 
 function TextField({
   label,
+  help,
   type = "text",
   autoComplete,
   multiline,
@@ -125,7 +144,8 @@ function TextField({
     <FieldShell
       id={id}
       label={label}
-      action={(type === "password" && <ShowPassword shown={shown} onToggle={setShown} />) || action}
+      help={help}
+      action={type === "password" ? <ShowPassword shown={shown} onToggle={setShown} /> : action}
     >
       {multiline ? (
         <Textarea {...props} onChange={(e) => field.handleChange(e.target.value)} />
@@ -143,11 +163,21 @@ function TextField({
   )
 }
 
-function NumberField({ label, min, max }: { label: string; min?: number; max?: number }) {
+function NumberField({
+  label,
+  help,
+  min,
+  max,
+}: {
+  label: string
+  help?: string
+  min?: number
+  max?: number
+}) {
   const field = useFieldContext<number>()
   const id = useId()
   return (
-    <FieldShell id={id} label={label}>
+    <FieldShell id={id} label={label} help={help}>
       <Input
         id={id}
         name={field.name}
@@ -168,18 +198,18 @@ function NumberField({ label, min, max }: { label: string; min?: number; max?: n
 
 function ToggleField({
   label,
-  hint,
+  help,
   options,
 }: {
   label: string
-  hint?: string
+  help?: string
   options: { value: string; label: string }[]
 }) {
   const field = useFieldContext<string>()
   const id = useId()
   return (
     <div className="grid gap-1.5">
-      <Label id={id}>{label}</Label>
+      <FieldLabel id={id} label={label} help={help} />
       <ToggleGroup
         aria-labelledby={id}
         variant="outline"
@@ -193,7 +223,6 @@ function ToggleField({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </div>
   )
 }
@@ -232,47 +261,62 @@ function RosterField({ rosters }: { rosters: { id: string; name: string }[] }) {
   )
 }
 
-function CheckboxField({
+function CheckboxField({ label }: { label: string }) {
+  const field = useFieldContext<boolean>()
+  const id = useId()
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={field.state.value}
+        onCheckedChange={(checked) => field.handleChange(checked)}
+      />
+      <Label htmlFor={id} className="font-normal">
+        {label}
+      </Label>
+    </div>
+  )
+}
+
+function SwitchField({
   label,
-  hint,
+  help,
   disabled,
 }: {
   label: string
-  hint?: string
+  help?: string
   disabled?: boolean
 }) {
   const field = useFieldContext<boolean>()
   const id = useId()
   return (
-    <div className={`flex gap-2 ${hint ? "items-start" : "items-center"}`}>
-      <Checkbox
+    <div className="flex items-center gap-3">
+      <Switch
         id={id}
         checked={field.state.value}
         disabled={disabled}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={hint ? "mt-1" : undefined}
         onCheckedChange={(checked) => field.handleChange(checked)}
       />
-      <div className="grid gap-1">
-        <Label htmlFor={id} className={hint ? "font-semibold" : "font-normal"}>
-          {label}
-        </Label>
-        {hint && (
-          <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-            {hint}
-          </p>
-        )}
-      </div>
+      <FieldLabel htmlFor={id} label={label} help={help} />
     </div>
   )
 }
 
 /**
- * Po nieudanym wysłaniu fokus idzie do pierwszego błędnego pola (po przerysowaniu z `aria-invalid`).
+ * Po nieudanym wysłaniu fokus idzie do pierwszego błędnego pola (po przerysowaniu z `aria-invalid`);
+ * gdy leży w ukrytej części formularza, `onReveal` dostaje tę część, żeby ją pokazać.
  * Przed hydratacją pola są zablokowane: wpisany tekst React by wyczyścił, a wysłany formularz poszedłby
  * natywnie GET-em, z polami (np. hasłem) w adresie.
  */
-function Form({ className, children }: { className?: string; children: React.ReactNode }) {
+function Form({
+  className,
+  onReveal,
+  children,
+}: {
+  className?: string
+  onReveal?: (hidden: HTMLElement) => void
+  children: React.ReactNode
+}) {
   const form = useFormContext()
   const ref = useRef<HTMLFormElement>(null)
   const hydrated = useHydrated()
@@ -286,9 +330,14 @@ function Form({ className, children }: { className?: string; children: React.Rea
         // Odrzucenie (sieć, wyjątek serwera) pokazała już mutacja; bez catch zostaje nieobsłużony błąd.
         await form.handleSubmit().catch(() => {})
         if (form.state.isValid) return
-        requestAnimationFrame(() =>
-          ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-        )
+        requestAnimationFrame(() => {
+          const invalid = ref.current?.querySelector('[aria-invalid="true"]')
+          if (!(invalid instanceof HTMLElement)) return
+          const hidden = invalid.closest("[hidden]")
+          if (hidden instanceof HTMLElement) onReveal?.(hidden)
+          // Ukrytego pola nie da się sfokusować: czekamy klatkę, aż część się pokaże.
+          requestAnimationFrame(() => invalid.focus())
+        })
       }}
     >
       <fieldset disabled={!hydrated} className="contents">
@@ -330,6 +379,7 @@ export const { useAppForm } = createFormHook({
     ToggleField,
     RosterField,
     CheckboxField,
+    SwitchField,
   },
   formComponents: { Form, SubmitButton },
 })

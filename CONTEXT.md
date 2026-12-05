@@ -17,11 +17,11 @@ Pozycja slotu wśród slotów jego dnia w zaliczeniu (od 1, po kolei w czasie, w
 _Avoid_: Kolejka, pozycja w kolejce
 
 **Pokazywanie godzin**:
-Ustawienie zaliczenia („Pokazuj godziny zaliczenia”, domyślnie włączone). Wyłączone chowa godziny slotów w widokach studenta (prowadzący dalej widzi godziny); dzień zostaje widoczny, a godziny nie są tajemnicą (ukrywa je tylko interfejs).
+Ustawienie zaliczenia („Pokazuj godziny”, domyślnie włączone). Wyłączone chowa godziny slotów w widokach studenta (prowadzący dalej widzi godziny); dzień zostaje widoczny, a godziny nie są tajemnicą (ukrywa je tylko interfejs).
 _Avoid_: Tryb bez godzin
 
 **Czas zapisu**:
-Chwila, w której zespół się zapisał (najwcześniejsza w zespole). Prowadzący widzi ją zawsze; studenci w harmonogramie tylko po włączeniu „Pokaż czas zapisu uczestnikom”. Rozstrzyga spory o ten sam temat.
+Chwila, w której zespół się zapisał (najwcześniejsza w zespole). Prowadzący widzi ją zawsze; studenci w harmonogramie tylko po włączeniu „Pokazuj czas zapisu”. Rozstrzyga spory o ten sam temat.
 
 **Okno**:
 Ciągły przedział czasu w konkretnym dniu podany przez prowadzącego, jednorazowo dzielony na sloty równej długości; po ich utworzeniu nie istnieje jako osobny byt.
@@ -126,4 +126,4 @@ Osoba z listy zaliczenia, zapisuje się numerem albumu; przy opcji logowania mai
 _Avoid_: Użytkownik
 
 **Logowanie mailem**:
-Opcja zaliczenia ("Wymagaj logowania mailem"): bez zalogowania student widzi tylko ekran logowania, a po podaniu numeru albumu dostaje jednorazowy link na adres z listy zaliczenia. Dostęp wynika z tego, że adres z sesji jest na liście zaliczenia.
+Opcja zaliczenia ("Logowanie mailem"): bez zalogowania student widzi tylko ekran logowania, a po podaniu numeru albumu dostaje jednorazowy link na adres z listy zaliczenia. Dostęp wynika z tego, że adres z sesji jest na liście zaliczenia.

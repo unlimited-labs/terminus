@@ -102,7 +102,8 @@ test("prowadzący włącza opcję i strona zapisów zamyka się za logowaniem", 
   await login(page)
   await page.goto(`/zaliczenia/${id}`)
   await page.getByRole("tab", { name: "Ustawienia" }).click()
-  await page.getByRole("checkbox", { name: "Wymagaj logowania mailem" }).check()
+  await page.getByRole("button", { name: "Dostęp i widoczność" }).click()
+  await page.getByRole("switch", { name: "Logowanie mailem" }).click()
   await page.getByRole("button", { name: "Zapisz", exact: true }).click()
   await expect(page.getByText("Zapisano zmiany.")).toBeVisible()
 

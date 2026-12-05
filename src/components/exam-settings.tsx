@@ -6,7 +6,6 @@ import { ExamForm } from "@/components/exam-form"
 import { examFormValues } from "@/components/exam-form-values"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { PageTitle } from "@/components/page-title"
-import { SectionCard } from "@/components/section-card"
 import { DeleteExamButton } from "@/components/delete-exam-button"
 import { useLeaveExam } from "@/components/use-leave-exam"
 import { useExamMutation } from "@/components/use-result-mutation"
@@ -87,14 +86,12 @@ export function ExamSettingsForm({ exam }: { exam: ExamDetail }) {
     void router.invalidate() // tytuł karty z loadera
   })
   return (
-    <SectionCard title="Ustawienia">
-      <ExamForm
-        defaultValues={examFormValues(exam)}
-        submitLabel="Zapisz"
-        emailLoginAvailable={exam.emailLoginAvailable}
-        onSubmit={(values) => update.mutateAsync({ examId: exam.id, ...values })}
-        resetOnOk
-      />
-    </SectionCard>
+    <ExamForm
+      defaultValues={examFormValues(exam)}
+      submitLabel="Zapisz"
+      emailLoginAvailable={exam.emailLoginAvailable}
+      onSubmit={(values) => update.mutateAsync({ examId: exam.id, ...values })}
+      resetOnOk
+    />
   )
 }

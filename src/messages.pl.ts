@@ -388,3 +388,48 @@ export const GRADING = {
   confirmLead: "Ocena i komentarz znikną razem z zapisem:",
   confirm: "Usuń zapis i ocenę",
 }
+
+/** Ustawienia zaliczenia: krótkie etykiety i teksty spod [?]. */
+export const EXAM_SETTINGS = {
+  name: { label: "Nazwa", help: "Studenci widzą ją na stronie zapisów. Dopisz nazwę przedmiotu." },
+  description: {
+    label: "Opis",
+    help: "Widoczny na stronie zapisów i na bilecie studenta. Wpisz salę i to, co student musi wiedzieć przed zaliczeniem.",
+  },
+  mode: {
+    label: "Przydział",
+    help: "Losowy: system przydziela wolny slot w chwili zapisu. Ręczny: student sam wybiera wolny slot. Zmiana dotyczy tylko kolejnych zapisów.",
+  },
+  slotMinutes: {
+    label: "Długość slotu (min)",
+    help: "Podpowiadana przy dzieleniu okna na sloty. Istniejących slotów nie zmienia.",
+  },
+  teamSize: {
+    label: "Maks. osób w zespole",
+    help: "Ile osób może zapisać się razem na jeden slot. 1: każdy zapisuje się sam.",
+  },
+  perStudent: {
+    label: "Liczba zapisów",
+    help: "Ile slotów zajmuje każda osoba z listy. Przy losowaniu dostaje je wszystkie naraz, rozłożone w czasie; przy ręcznym wyborze wybiera je po kolei.",
+  },
+  opens: {
+    label: "Start zapisów",
+    help: "Od tej chwili studenci mogą się zapisywać. Puste: od razu.",
+  },
+  emailLogin: {
+    label: "Logowanie mailem",
+    help: "Student wchodzi na stronę zapisów dopiero po zalogowaniu linkiem wysłanym na jego adres z listy.",
+  },
+  slotTimes: {
+    label: "Pokazuj godziny",
+    help: "Wyłączone: studenci widzą numer slotu w danym dniu zamiast godziny. Ty zawsze widzisz godziny.",
+  },
+  enrolledAt: {
+    label: "Pokazuj czas zapisu",
+    help: "Studenci widzą w harmonogramie, kiedy zespół się zapisał, np. gdy o temacie decyduje kolejność.",
+  },
+  fields: {
+    label: "Pola zapisu",
+    help: "Pytania, na które zespół odpowiada przy zapisie. Wymagane: bez odpowiedzi nie da się zapisać. Pokazuj uczestnikom: odpowiedź widać w harmonogramie.",
+  },
+}

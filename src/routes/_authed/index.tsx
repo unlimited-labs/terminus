@@ -6,7 +6,6 @@ import { useState } from "react"
 import { ExamForm } from "@/components/exam-form"
 import { examFormValues } from "@/components/exam-form-values"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/components/section-card"
 import { TeacherTour } from "@/components/teacher-tour"
 import { useResultMutation } from "@/components/use-result-mutation"
 import { PageTitle } from "@/components/page-title"
@@ -46,13 +45,14 @@ function ExamList() {
         )}
       </div>
       {creating && (
-        <SectionCard title="Nowe zaliczenie">
+        <section className="grid gap-3">
+          <h2 className="text-lg font-bold">Nowe zaliczenie</h2>
           <ExamForm
             defaultValues={examFormValues()}
             submitLabel="Utwórz"
             onSubmit={create.mutateAsync}
           />
-        </SectionCard>
+        </section>
       )}
       {exams.length === 0 && !creating && (
         <p className="text-muted-foreground">
