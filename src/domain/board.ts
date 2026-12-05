@@ -32,6 +32,22 @@ export const GRADES = ["G2", "G3", "G3_5", "G4", "G4_5", "G5", "ABSENT"] as cons
 export type Grade = (typeof GRADES)[number]
 export type GradeEntry = { grade: Grade | null; gradeComment: string | null }
 
+export const isFailing = (g: Grade | null) => g === "G2" || g === "ABSENT"
+
+export type SeatRefusal = "NOT_ON_LIST" | "COMPLETE" | "ENROLLED"
+
+/** Miejsce do dopisania po numerze albumu: tylko brakujący zapis, więc literówka nie wyjmie kogoś z innego zespołu. */
+export function seatToAdd<P extends BoardPerson>(
+  people: P[],
+  studentNumber: string,
+): { ok: true; seat: P } | { ok: false; reason: SeatRefusal } {
+  const seats = people.filter((p) => p.studentNumber === studentNumber)
+  const free = seats.find((p) => p.slotId === null)
+  if (free) return { ok: true, seat: free }
+  if (seats.length === 0) return { ok: false, reason: "NOT_ON_LIST" }
+  return { ok: false, reason: seats.length > 1 ? "COMPLETE" : "ENROLLED" }
+}
+
 export type BoardState<P extends BoardPerson = BoardPerson> = {
   maxTeamSize: number
   slots: { id: string }[]

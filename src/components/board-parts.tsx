@@ -10,7 +10,7 @@ import { SlotAnswers } from "@/components/slot-answers"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { dragId, parseDragId, seatRef, type BoardCommand } from "@/domain/board"
+import { dragId, parseDragId, seatRef, seatToAdd, type BoardCommand } from "@/domain/board"
 import type { ExamField } from "@/domain/fields"
 import { fullName, personLabel } from "@/domain/schedule"
 import {
@@ -20,6 +20,7 @@ import {
   teamEnrolledAt,
   warsawTime,
 } from "@/domain/time"
+import { SEAT_REFUSAL } from "@/messages.pl"
 import type { ExamDetail } from "@/server/exam-state.server"
 
 type Person = ExamDetail["people"][number]
@@ -210,18 +211,9 @@ function AddPersonForm({
     e.preventDefault()
     const n = number.trim()
     if (!n) return
-    const seats = people.filter((p) => p.studentNumber === n)
-    // Tylko brakujące zapisy: literówka nie może po cichu wyjąć kogoś z innego zespołu.
-    const free = seats.find((p) => p.slotId === null)
-    if (seats.length === 0) return void toast.error(`Indeksu ${n} nie ma na liście zaliczenia.`)
-    if (!free) {
-      return void toast.error(
-        seats.length > 1
-          ? `Indeks ${n} ma już komplet zapisów.`
-          : `Indeks ${n} ma już zapis w innym slocie.`,
-      )
-    }
-    if (onCommand({ kind: "move", studentNumber: seatRef(free), toSlotId: slotId })) onDone()
+    const found = seatToAdd(people, n)
+    if (!found.ok) return void toast.error(SEAT_REFUSAL[found.reason](n))
+    if (onCommand({ kind: "move", studentNumber: seatRef(found.seat), toSlotId: slotId })) onDone()
   }
   return (
     <form

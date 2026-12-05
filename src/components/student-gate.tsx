@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { z } from "zod"
 
 import { schemaSubmit, useAppForm } from "@/components/form"
 import { Notice } from "@/components/notice"
 import { PrivacyNotice } from "@/components/privacy-notice"
 import { StickyAction, StudentPage } from "@/components/student-page"
+import { useCountdown } from "@/components/use-countdown"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { STUDENT_LOGIN as T, UNEXPECTED_ERROR } from "@/messages.pl"
@@ -14,16 +15,6 @@ import { requestLink } from "@/server/login-link"
 
 const RESEND_SECONDS = 60
 const SKELETON_ROWS = 6
-
-function useCountdown(seconds: number) {
-  const [left, setLeft] = useState(0)
-  useEffect(() => {
-    if (left <= 0) return
-    const timer = setTimeout(() => setLeft((n) => n - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [left])
-  return [left, () => setLeft(seconds)] as const
-}
 
 function LoginForm({ examId }: { examId: string }) {
   const [sent, setSent] = useState(false)

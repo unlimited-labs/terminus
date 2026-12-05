@@ -7,8 +7,11 @@ import {
   dropCommand,
   enqueue,
   freeSeatNumbers,
+  GRADES,
   gradesLostBy,
+  isFailing,
   parseDragId,
+  seatToAdd,
   settle,
   type BoardCommand,
   type BoardQueue,
@@ -591,4 +594,35 @@ describe("dropCommand", () => {
       slotId: "s1",
     })
   })
+})
+
+const seat = (nr: number, slotId: string | null) => ({
+  studentNumber: "7",
+  nr,
+  slotId,
+  firstName: "Ewa",
+  lastName: "E",
+})
+
+describe("seatToAdd", () => {
+  test("brakujący zapis osoby z listy", () => {
+    expect(seatToAdd(state.people, "4")).toEqual({ ok: true, seat: state.people[3] })
+    expect(seatToAdd([seat(1, "s1"), seat(2, null)], "7")).toEqual({
+      ok: true,
+      seat: seat(2, null),
+    })
+  })
+
+  test("nie wyjmuje nikogo z innego slotu", () => {
+    expect(seatToAdd(state.people, "9")).toEqual({ ok: false, reason: "NOT_ON_LIST" })
+    expect(seatToAdd(state.people, "1")).toEqual({ ok: false, reason: "ENROLLED" })
+    expect(seatToAdd([seat(1, "s1"), seat(2, "s2")], "7")).toEqual({
+      ok: false,
+      reason: "COMPLETE",
+    })
+  })
+})
+
+test("isFailing: dwója i nieobecność", () => {
+  expect(GRADES.filter(isFailing)).toEqual(["G2", "ABSENT"])
 })

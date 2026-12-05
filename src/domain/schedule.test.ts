@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 
 import {
+  entryMode,
   examPhase,
   fullName,
   isEnrollmentOpen,
@@ -57,4 +58,34 @@ test("rosterPeople: osoba raz, z liczbą jej zapisów", () => {
     { studentNumber: "1", slotId: "s1", enrolled: 1 },
     { studentNumber: "2", slotId: null, enrolled: 0 },
   ])
+})
+
+test("entryMode: wybór, losowanie albo tylko sprawdzenie swojego slotu", () => {
+  const free = { startsAt: later, team: [] }
+  const taken = { startsAt: later, team: [{}] }
+  const base = { now, opensAt: null, maxTeamSize: 3, fields: ["pole"] }
+  expect(entryMode({ ...base, slots: [free], assignmentMode: "MANUAL" })).toEqual({
+    anyFree: true,
+    open: true,
+    manual: true,
+    choosing: true,
+    canPick: true,
+    maxTeamSize: 3,
+    fields: ["pole"],
+  })
+  const closed = entryMode({ ...base, opensAt: later, slots: [free], assignmentMode: "MANUAL" })
+  expect(closed).toMatchObject({ open: false, choosing: true, canPick: false })
+  const full = entryMode({ ...base, slots: [taken], assignmentMode: "MANUAL" })
+  expect(full).toMatchObject({
+    anyFree: false,
+    choosing: false,
+    canPick: true,
+    maxTeamSize: 1,
+    fields: [],
+  })
+  expect(entryMode({ ...base, slots: [free], assignmentMode: "RANDOM" })).toMatchObject({
+    manual: false,
+    choosing: false,
+    canPick: false,
+  })
 })

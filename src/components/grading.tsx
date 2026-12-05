@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { GRADES, gradesLostBy, seatRef, type BoardCommand, type Grade } from "@/domain/board"
+import {
+  GRADES,
+  gradesLostBy,
+  isFailing,
+  seatRef,
+  type BoardCommand,
+  type Grade,
+} from "@/domain/board"
 import { GRADE_COMMENT_MAX } from "@/domain/limits"
 import { fullName, personLabel } from "@/domain/schedule"
 import { formatDayTime } from "@/domain/time"
@@ -15,12 +22,10 @@ import type { ExamDetail } from "@/server/exam-state.server"
 
 type Person = ExamDetail["people"][number]
 
-const failing = (g: Grade | null) => g === "G2" || g === "ABSENT"
-
 const chipTone = (g: Grade | null) =>
   g === null
     ? "border-dashed text-muted-foreground"
-    : failing(g)
+    : isFailing(g)
       ? "border-destructive/40 bg-destructive/10 text-destructive"
       : "border-primary/40 bg-primary/10 text-primary"
 
@@ -79,7 +84,7 @@ export function GradeChip({
               key={g}
               value={g}
               aria-label={GRADE[g].name}
-              className={`tabular-nums ${failing(g) ? "data-pressed:bg-destructive/15" : "data-pressed:bg-primary/15"}`}
+              className={`tabular-nums ${isFailing(g) ? "data-pressed:bg-destructive/15" : "data-pressed:bg-primary/15"}`}
             >
               {GRADE[g].short}
             </ToggleGroupItem>

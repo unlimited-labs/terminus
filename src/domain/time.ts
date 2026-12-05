@@ -95,3 +95,17 @@ export function teamEnrolledAt(dates: (Date | null)[]): Date | null {
 export function formatDayShort(date: Date): string {
   return formatWarsaw(date, "EEEEEE d.MM")
 }
+
+const HOUR = 3_600_000
+const MINUTE = 60_000
+
+/** Oś godzin dnia: od pełnej godziny przed pierwszym slotem do pełnej po ostatnim; najkrótszy slot ma co najmniej `minSlotPx`. */
+export function timelineScale(slots: Interval[], minSlotPx: number) {
+  const start = Math.floor(slots[0]!.startsAt.getTime() / HOUR) * HOUR
+  const end = Math.ceil(slots.at(-1)!.endsAt.getTime() / HOUR) * HOUR
+  const shortest = Math.min(...slots.map((s) => s.endsAt.getTime() - s.startsAt.getTime())) / MINUTE
+  const pxPerMinute = Math.max(2.4, minSlotPx / shortest)
+  const y = (t: number) => ((t - start) / MINUTE) * pxPerMinute
+  const hours = Array.from({ length: (end - start) / HOUR + 1 }, (_, i) => start + i * HOUR)
+  return { y, hours, height: y(end) }
+}

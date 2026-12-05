@@ -31,6 +31,65 @@ const waitFor = (selector: string) =>
     check(180)
   })
 
+const tourSteps = ({
+  openSample,
+  showSlots,
+}: {
+  openSample: () => Promise<void>
+  showSlots: () => Promise<void>
+}): DriveStep[] => [
+  step(
+    undefined,
+    "Witaj w Terminusie",
+    "Pokażemy w kilku krokach, jak działa zaliczenie. Przewodnik zamkniesz w każdej chwili krzyżykiem albo klawiszem Esc.",
+  ),
+  step("new-exam", "Nowe zaliczenie", "Tak zaczynasz własne zaliczenie."),
+  step(
+    undefined,
+    "Przykładowe zaliczenie",
+    "Resztę pokażemy na przykładzie. „Dalej” założy na twoim koncie zaliczenie z listą 6 osób, 6 slotami za tydzień i 2 zapisami. Potem możesz je zmieniać albo usunąć.",
+    { onNextClick: () => void openSample() },
+  ),
+  step(
+    "exam-tabs",
+    "Karty zaliczenia",
+    "Lista indeksów mówi, kto może się zapisać, a Sloty to okna czasu podzielone na równe sloty. W Ustawieniach zmienisz sposób przydziału i start zapisów, a w Prowadzących dodasz innych prowadzących po e-mailu.",
+    { showButtons: ["next", "close"] },
+  ),
+  step(
+    "roster-import",
+    "Import studentów",
+    "Bez listy indeksów nikt się nie zapisze. Wczytaj plik CSV wyeksportowany z USOS: przed zapisaniem zobaczysz, kto dojdzie, a kto zniknie. Pojedyncze osoby dodasz formularzem niżej. Przykład ma już listę 6 osób.",
+    { onNextClick: () => void showSlots() },
+  ),
+  step(
+    "exam-slots",
+    "Sloty",
+    "Tu dodajesz okna czasu i widzisz, kto zajął który slot. W przykładzie dwa sloty są już zajęte.",
+    { showButtons: ["next", "close"] },
+  ),
+  step(
+    "student-link",
+    "Link dla studentów",
+    "Ten link wysyłasz studentom. Pod nim zapisują się na slot.",
+  ),
+  step(
+    "board",
+    "Tablica zapisów",
+    "Na tablicy przeciągasz osoby między slotami i wystawiasz oceny.",
+  ),
+  step(
+    "exam-actions",
+    "Eksport, kopia, usunięcie",
+    "Eksport do CSV, kopia zaliczenia na poprawkę i usunięcie. Tu usuniesz też przykładowe zaliczenie.",
+  ),
+  step(
+    "account",
+    "Twoje konto",
+    "Tu zmienisz hasło, zarządzasz weryfikacją dwuetapową i się wylogujesz.",
+  ),
+]
+
 export function TeacherTour() {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -83,58 +142,7 @@ export function TeacherTour() {
         popoverClass: "terminus-tour",
         disableActiveInteraction: true,
         onDestroyed: () => localStorage.setItem(DONE_KEY, "1"),
-        steps: [
-          step(
-            undefined,
-            "Witaj w Terminusie",
-            "Pokażemy w kilku krokach, jak działa zaliczenie. Przewodnik zamkniesz w każdej chwili krzyżykiem albo klawiszem Esc.",
-          ),
-          step("new-exam", "Nowe zaliczenie", "Tak zaczynasz własne zaliczenie."),
-          step(
-            undefined,
-            "Przykładowe zaliczenie",
-            "Resztę pokażemy na przykładzie. „Dalej” założy na twoim koncie zaliczenie z listą 6 osób, 6 slotami za tydzień i 2 zapisami. Potem możesz je zmieniać albo usunąć.",
-            { onNextClick: () => void openSample() },
-          ),
-          step(
-            "exam-tabs",
-            "Karty zaliczenia",
-            "Lista indeksów mówi, kto może się zapisać, a Sloty to okna czasu podzielone na równe sloty. W Ustawieniach zmienisz sposób przydziału i start zapisów, a w Prowadzących dodasz innych prowadzących po e-mailu.",
-            { showButtons: ["next", "close"] },
-          ),
-          step(
-            "roster-import",
-            "Import studentów",
-            "Bez listy indeksów nikt się nie zapisze. Wczytaj plik CSV wyeksportowany z USOS: przed zapisaniem zobaczysz, kto dojdzie, a kto zniknie. Pojedyncze osoby dodasz formularzem niżej. Przykład ma już listę 6 osób.",
-            { onNextClick: () => void showSlots() },
-          ),
-          step(
-            "exam-slots",
-            "Sloty",
-            "Tu dodajesz okna czasu i widzisz, kto zajął który slot. W przykładzie dwa sloty są już zajęte.",
-            { showButtons: ["next", "close"] },
-          ),
-          step(
-            "student-link",
-            "Link dla studentów",
-            "Ten link wysyłasz studentom. Pod nim zapisują się na slot.",
-          ),
-          step(
-            "board",
-            "Tablica zapisów",
-            "Na tablicy przeciągasz osoby między slotami i wystawiasz oceny.",
-          ),
-          step(
-            "exam-actions",
-            "Eksport, kopia, usunięcie",
-            "Eksport do CSV, kopia zaliczenia na poprawkę i usunięcie. Tu usuniesz też przykładowe zaliczenie.",
-          ),
-          step(
-            "account",
-            "Twoje konto",
-            "Tu zmienisz hasło, zarządzasz weryfikacją dwuetapową i się wylogujesz.",
-          ),
-        ],
+        steps: tourSteps({ openSample, showSlots }),
       })
       tour.drive()
     })

@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { DeleteExamButton } from "@/components/delete-exam-button"
 import { schemaSubmit, useAppForm } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,11 +13,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useLeaveExam } from "@/components/use-leave-exam"
 import { useResultMutation } from "@/components/use-result-mutation"
 import { duplicateExamSchema } from "@/schemas/exam"
-import { duplicateExam, examsQuery, exportExamCsv } from "@/server/exams"
+import type { ExamDetail } from "@/server/exam-state.server"
+import { deleteExam, duplicateExam, examsQuery, exportExamCsv } from "@/server/exams"
 
-export function ExportButton({ examId }: { examId: string }) {
+function ExportButton({ examId }: { examId: string }) {
   const download = useResultMutation(exportExamCsv, [], (result) => {
     const url = URL.createObjectURL(new Blob([result.csv], { type: "text/csv;charset=utf-8" }))
     const link = document.createElement("a")
@@ -37,7 +40,7 @@ export function ExportButton({ examId }: { examId: string }) {
   )
 }
 
-export function DuplicateButton({ examId }: { examId: string }) {
+function DuplicateButton({ examId }: { examId: string }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const duplicate = useResultMutation(duplicateExam, [examsQuery().queryKey], (result) => {
@@ -69,5 +72,21 @@ export function DuplicateButton({ examId }: { examId: string }) {
         </form.AppForm>
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function ExamActions({ exam }: { exam: ExamDetail }) {
+  const leaveExam = useLeaveExam(exam.id)
+  return (
+    <div data-tour="exam-actions" className="flex flex-wrap gap-2">
+      <ExportButton examId={exam.id} />
+      <DuplicateButton examId={exam.id} />
+      <DeleteExamButton
+        exam={exam}
+        deleteFn={deleteExam}
+        invalidate={[examsQuery().queryKey]}
+        onDeleted={leaveExam}
+      />
+    </div>
   )
 }

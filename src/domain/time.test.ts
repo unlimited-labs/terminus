@@ -7,6 +7,7 @@ import {
   formatSlotTime,
   formatSlotWhen,
   slotNumber,
+  timelineScale,
 } from "./time"
 
 const at = (iso: string) => new Date(`${iso}T10:00:00Z`)
@@ -66,4 +67,24 @@ test("kiedy slot: z godziną albo z numerem slotu", () => {
   ]
   expect(formatSlotWhen(startsAt, null)).toBe("wtorek 6 października, 9:40")
   expect(formatSlotWhen(startsAt, slots)).toBe("wtorek 6 października, slot 3")
+})
+
+const interval = (from: string, to: string) => ({
+  startsAt: new Date(`2026-10-05T${from}:00Z`),
+  endsAt: new Date(`2026-10-05T${to}:00Z`),
+})
+
+test("timelineScale: pełne godziny wokół slotów, krótki slot nie mniejszy niż minimum", () => {
+  const { y, hours, height } = timelineScale(
+    [interval("09:10", "09:20"), interval("09:20", "10:30")],
+    40,
+  )
+  expect(hours.map((h) => new Date(h).toISOString().slice(11, 16))).toEqual([
+    "09:00",
+    "10:00",
+    "11:00",
+  ])
+  expect(y(hours[0]!)).toBe(0)
+  expect(y(Date.parse("2026-10-05T09:20:00Z")) - y(Date.parse("2026-10-05T09:10:00Z"))).toBe(40)
+  expect(height).toBe(480)
 })

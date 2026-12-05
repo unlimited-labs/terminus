@@ -1,6 +1,6 @@
 import type { z } from "zod"
 
-import type { BoardErrorCode, Grade } from "./domain/board.ts"
+import type { BoardErrorCode, Grade, SeatRefusal } from "./domain/board.ts"
 import type { InvalidRowReason, ParsedRoster } from "./domain/csv.ts"
 import type { AssignmentMode, EnrollmentPlan } from "./domain/draw.ts"
 import type { AnswersCheck } from "./domain/fields.ts"
@@ -10,7 +10,7 @@ import {
   PASSWORD_LINK_HOURS,
 } from "./domain/limits.ts"
 import type { WindowCut } from "./domain/slots.ts"
-import type { ExamPhase } from "./domain/schedule.ts"
+import type { EntryMode, ExamPhase } from "./domain/schedule.ts"
 import { formatDay, formatDayTime, formatSlotTime, type SlotWhen } from "./domain/time.ts"
 
 type Failure<T> = T extends { ok: false } ? Omit<T, "ok"> : never
@@ -196,6 +196,20 @@ export const enrollmentsHint = (n: number) =>
 const PARTIAL_SET_FULL =
   "Na brakujące zapisy nie ma już wolnych slotów. Skontaktuj się z prowadzącym."
 
+export const ENTRY = {
+  action: ({ anyFree }: EntryMode) => (anyFree ? "Zapisz się" : "Sprawdź swój slot"),
+  submit: ({ anyFree, manual }: EntryMode, picked: { label: string } | null, perStudent: number) =>
+    !anyFree
+      ? "Sprawdź"
+      : manual
+        ? picked
+          ? `Zapisz się na ${picked.label}`
+          : "Wybierz slot"
+        : perStudent > 1
+          ? "Losuj sloty"
+          : "Losuj slot",
+}
+
 export const PICKED_SLOT_TAKEN = "Wybrany slot zajął ktoś inny. Wybierz inny."
 
 /** `ALREADY_ENROLLED` dla jednej osoby: to nie błąd, tylko jej slot. */
@@ -239,6 +253,12 @@ export const INVALID_ROW: Record<InvalidRowReason | "OTHER_ROSTER", string> = {
   BAD_NAME: "brak albo za długie imię lub nazwisko",
   DUPLICATE_IN_FILE: "powtórzony w pliku",
   OTHER_ROSTER: "już na innej liście",
+}
+
+export const SEAT_REFUSAL: Record<SeatRefusal, (n: string) => string> = {
+  NOT_ON_LIST: (n) => `Indeksu ${n} nie ma na liście zaliczenia.`,
+  COMPLETE: (n) => `Indeks ${n} ma już komplet zapisów.`,
+  ENROLLED: (n) => `Indeks ${n} ma już zapis w innym slocie.`,
 }
 
 /** Odmowa w middleware sesji (do klienta dociera jako ogólny błąd). */

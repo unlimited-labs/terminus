@@ -116,7 +116,7 @@ function InviteForm({ mail }: { mail: boolean }) {
   )
 }
 
-function AccountState({ account: a }: { account: Account }) {
+function AccountStateCell({ account: a }: { account: Account }) {
   return (
     <div className="col-start-1 row-start-2 text-sm sm:col-start-2 sm:row-start-1">
       <p className={a.state === "banned" ? "text-destructive" : undefined}>
@@ -166,7 +166,7 @@ function AccountRow({
             {isAdmin && ", superadmin"}
           </p>
         </div>
-        <AccountState account={a} />
+        <AccountStateCell account={a} />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

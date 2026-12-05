@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Bot, Copy } from "lucide-react"
-import { toast } from "sonner"
 
 import { ConfirmButton } from "@/components/confirm-button"
+import { copyWithToast } from "@/components/copy-with-toast"
 import { PageTitle } from "@/components/page-title"
 import { SectionCard } from "@/components/section-card"
 import { Button } from "@/components/ui/button"
@@ -78,10 +78,7 @@ function AgentList({ agents }: { agents: Agent[] }) {
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const copy = () =>
-    navigator.clipboard.writeText(value).then(
-      () => toast.success("Skopiowano."),
-      () => toast.error(`Nie udało się skopiować. Skopiuj ręcznie: ${value}`),
-    )
+    copyWithToast(value, "Skopiowano.", `Nie udało się skopiować. Skopiuj ręcznie: ${value}`)
   return (
     <div className="flex items-center gap-2">
       <code className="min-w-0 flex-1 rounded-md border bg-muted px-2 py-1.5 font-mono text-sm break-all">

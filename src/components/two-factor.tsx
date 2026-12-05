@@ -1,11 +1,12 @@
 import { KeyRound } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { useState, useTransition, type ComponentProps } from "react"
-import { toast } from "sonner"
 
 import { CodeInput } from "@/components/code-input"
+import { copyWithToast } from "@/components/copy-with-toast"
 import { schemaSubmit, useAppForm } from "@/components/form"
 import { Notice } from "@/components/notice"
+import { useCodeVerify } from "@/components/use-code-verify"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { authFailure, authResult, authWithToast } from "@/lib/auth-client"
@@ -60,9 +61,10 @@ export function PasswordConfirm({
 export function BackupCodes({ codes }: { codes: string[] }) {
   const text = codes.join("\n")
   const copy = () =>
-    navigator.clipboard.writeText(text).then(
-      () => toast.success("Kody skopiowane."),
-      () => toast.error("Nie udało się skopiować. Zaznacz kody i skopiuj ręcznie."),
+    copyWithToast(
+      text,
+      "Kody skopiowane.",
+      "Nie udało się skopiować. Zaznacz kody i skopiuj ręcznie.",
     )
   const href = `data:text/plain;charset=utf-8,${encodeURIComponent(`Terminus — kody zapasowe\n\n${text}\n`)}`
   return (
@@ -100,9 +102,19 @@ type TotpStage =
 /** Połączenie aplikacji z kodami: hasło → kod QR i pierwszy kod → kody zapasowe. */
 export function TotpSetup({ onDone }: { onDone: () => unknown }) {
   const [stage, setStage] = useState<TotpStage>({ step: "password" })
-  const [code, setCode] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
+  const {
+    code,
+    setCode,
+    error,
+    setError,
+    busy: pending,
+    verify,
+  } = useCodeVerify(
+    (value) => authFailure(teacherAuthClient.twoFactor.verifyTotp({ code: value })),
+    () => {
+      if (stage.step === "scan") setStage({ step: "codes", codes: stage.codes })
+    },
+  )
 
   const start = async (password: string) => {
     const { data, failure } = await authResult(
@@ -111,16 +123,6 @@ export function TotpSetup({ onDone }: { onDone: () => unknown }) {
     setError(failure)
     if (data?.method === "totp")
       setStage({ step: "scan", uri: data.totpURI, codes: data.backupCodes })
-  }
-
-  const verify = (value: string) => {
-    if (pending || stage.step !== "scan") return
-    startTransition(async () => {
-      const failure = await authFailure(teacherAuthClient.twoFactor.verifyTotp({ code: value }))
-      setError(failure)
-      if (failure) setCode("")
-      else setStage({ step: "codes", codes: stage.codes })
-    })
   }
 
   if (stage.step === "password")

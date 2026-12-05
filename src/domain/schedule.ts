@@ -1,3 +1,5 @@
+import type { AssignmentMode } from "./draw.ts"
+
 /** Slot do wylosowania: bez zespołu i jeszcze się nie zaczął (plansza, losowanie, tablica). */
 export function isFreeSlot(slot: { startsAt: Date }, taken: boolean, now: Date) {
   return !taken && slot.startsAt > now
@@ -11,6 +13,31 @@ export const isFreeTeamSlot = (slot: { startsAt: Date; team: unknown[] }, now: D
 export function isEnrollmentOpen(opensAt: Date | null | undefined, now: Date) {
   return !opensAt || opensAt <= now
 }
+
+/** Co student zrobi na planszy: wybór slotu (ręcznie), losowanie albo, bez wolnych slotów, tylko sprawdzenie swojego (sam indeks, bez pól). */
+export function entryMode<F>(schedule: {
+  slots: { startsAt: Date; team: unknown[] }[]
+  now: Date
+  opensAt: Date | null
+  assignmentMode: AssignmentMode
+  maxTeamSize: number
+  fields: F[]
+}) {
+  const anyFree = schedule.slots.some((s) => isFreeTeamSlot(s, schedule.now))
+  const manual = schedule.assignmentMode === "MANUAL"
+  const open = isEnrollmentOpen(schedule.opensAt, schedule.now)
+  return {
+    anyFree,
+    open,
+    manual,
+    choosing: manual && anyFree,
+    canPick: manual && open,
+    maxTeamSize: anyFree ? schedule.maxTeamSize : 1,
+    fields: anyFree ? schedule.fields : [],
+  }
+}
+
+export type EntryMode = ReturnType<typeof entryMode<unknown>>
 
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
 

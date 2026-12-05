@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 import { submitThenChange, useAppForm } from "@/components/form"
 import { Notice } from "@/components/notice"
 import { TicketCard } from "@/components/ticket-card"
+import { useCodeVerify } from "@/components/use-code-verify"
 import { CodeInput } from "@/components/code-input"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -138,23 +139,16 @@ function PasswordStep({
 
 function CodeStep({ onDone, onRestart }: { onDone: () => Promise<void>; onRestart: () => void }) {
   const [backup, setBackup] = useState(false)
-  const [code, setCode] = useState("")
   const [trustDevice, setTrustDevice] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, startVerify] = useTransition()
-  const verify = (value: string) => {
-    if (busy || !value) return
-    startVerify(async () => {
-      const failure = await authFailure(
+  const { code, setCode, error, setError, busy, verify } = useCodeVerify(
+    (value) =>
+      authFailure(
         backup
           ? oauthAuthClient.twoFactor.verifyBackupCode({ code: value.trim(), trustDevice })
           : oauthAuthClient.twoFactor.verifyTotp({ code: value, trustDevice }),
-      )
-      setError(failure)
-      if (failure) setCode("")
-      else await onDone()
-    })
-  }
+      ),
+    onDone,
+  )
   return (
     <TicketCard subtitle="Potwierdź logowanie">
       {error && <Notice tone="error">{error}</Notice>}
