@@ -10,7 +10,7 @@ test("już zapisana jedna osoba: informacja o jej slocie, bez podświetlenia", (
     { code: "ALREADY_ENROLLED", enrolled: [{ studentNumber: "111", startsAt }] },
     ["111"],
   )
-  expect(notice).toEqual({ tone: "info", text: ownSlotMessage(startsAt), flagged: [] })
+  expect(notice).toEqual({ tone: "info", text: ownSlotMessage([startsAt]), flagged: [] })
 })
 
 test("zespół z kimś już zapisanym: błąd, podświetlone zapisane indeksy", () => {
@@ -28,6 +28,17 @@ test("indeks spoza listy: błąd, podświetlone wskazane indeksy", () => {
   expect(notice.tone).toBe("error")
   expect(notice.text).toContain("333")
   expect(notice.flagged).toEqual(["333"])
+})
+
+test("niepełny komplet bez wolnych slotów: posiadane sloty i że brakujących nie ma gdzie dopisać", () => {
+  const enrolled = [{ studentNumber: "111", startsAt: new Date("2026-10-05T07:40:00Z") }]
+  const notice = failureNotice({ code: "NO_FREE_SLOTS", enrolled }, ["111"])
+  expect(notice).toMatchObject({ tone: "info", flagged: [] })
+  expect(notice.text).toMatch(/^Twoje zapisy: .+. Na brakujące zapisy nie ma już wolnych slotów/)
+  expect(failureNotice({ code: "NO_FREE_SLOTS", enrolled }, ["111", "222"])).toMatchObject({
+    tone: "error",
+    flagged: [],
+  })
 })
 
 test("inny błąd: bez podświetlenia", () => {

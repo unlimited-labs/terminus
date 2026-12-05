@@ -14,7 +14,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { dropCommand, parseDragId } from "@/domain/board"
 import { examCounts, fullName } from "@/domain/schedule"
 import { formatDayShort, warsawDay } from "@/domain/time"
-import { GRADING } from "@/messages.pl"
+import { enrolledWords, GRADING } from "@/messages.pl"
 import type { ExamDetail } from "@/server/exam-state.server"
 
 export function EnrollmentBoard({ exam }: { exam: ExamDetail }) {
@@ -50,8 +50,9 @@ export function EnrollmentBoard({ exam }: { exam: ExamDetail }) {
         <header className="grid gap-2">
           <PageTitle>{exam.name} — tablica zapisów</PageTitle>
           <p className="tabular-nums text-muted-foreground">
-            zapisani {enrolled} / {exam.people.length} · wolne sloty {freeSlots} · miejsca{" "}
-            {exam.slots.length * exam.maxTeamSize} · {GRADING.counter(graded, enrolled)}
+            {enrolledWords(exam.enrollmentsPerStudent).count} {enrolled} / {exam.people.length} ·
+            wolne sloty {freeSlots} · miejsca {exam.slots.length * exam.maxTeamSize} ·{" "}
+            {GRADING.counter(graded, enrolled)}
           </p>
           <CapacitySummary exam={exam} />
           <Input

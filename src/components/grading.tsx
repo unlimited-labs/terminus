@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { GRADES, gradesLostBy, type BoardCommand, type Grade } from "@/domain/board"
+import { GRADES, gradesLostBy, seatRef, type BoardCommand, type Grade } from "@/domain/board"
 import { GRADE_COMMENT_MAX } from "@/domain/limits"
 import { fullName, personLabel } from "@/domain/schedule"
 import { formatDayTime } from "@/domain/time"
@@ -44,7 +44,7 @@ export function GradeChip({
   const set = (grade: Grade | null) =>
     onCommand({
       kind: "setGrades",
-      grades: { [person.studentNumber]: { grade, gradeComment: comment } },
+      grades: { [seatRef(person)]: { grade, gradeComment: comment } },
     })
   // Zapis przy wyjściu z pola i przy zamknięciu okienka (Escape nie zawsze wywołuje blur).
   const saveComment = () => set(person.grade)
@@ -107,7 +107,7 @@ export function GradeChip({
                 kind: "setGrades",
                 grades: Object.fromEntries(
                   team.map((t) => [
-                    t.studentNumber,
+                    seatRef(t),
                     { grade: person.grade, gradeComment: t.gradeComment },
                   ]),
                 ),
@@ -143,7 +143,7 @@ export function useUnenrollGuard(exam: ExamDetail, run: (command: BoardCommand) 
       body={
         <ul className="grid gap-1 text-sm">
           {pending?.who.map((p) => (
-            <li key={p.studentNumber}>
+            <li key={seatRef(p)}>
               {personLabel(p)}: {p.grade ? GRADE[p.grade].name : GRADING.noGrade}
               {p.gradeComment && `, „${p.gradeComment}”`}
             </li>

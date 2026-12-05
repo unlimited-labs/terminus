@@ -20,7 +20,7 @@ async function setup() {
   const answersOf = async (studentNumber: string) =>
     (
       await db.enrollment.findUnique({
-        where: { examId_studentNumber: { examId: fixture.examId, studentNumber } },
+        where: { examId_studentNumber_nr: { examId: fixture.examId, studentNumber, nr: 1 } },
       })
     )?.answers
   return { ...fixture, answersOf }
@@ -54,13 +54,13 @@ test("na tablicy: dołączający dostaje w bazie odpowiedzi zespołu; poprawka o
   await runBoardCommand(examId, teacherId, {
     kind: "move",
     studentNumber: "2",
-    toSlotId: first.slotId,
+    toSlotId: first.slotIds[0]!,
   })
   expect(await answersOf("2")).toEqual({ title: "Robot" })
 
   const edited = await runBoardCommand(examId, teacherId, {
     kind: "setAnswers",
-    slotId: first.slotId,
+    slotId: first.slotIds[0]!,
     answers: { title: " Dron ", notes: "spóźni się", unknown: "x" },
   })
   expect(edited).toMatchObject({
@@ -73,7 +73,7 @@ test("na tablicy: dołączający dostaje w bazie odpowiedzi zespołu; poprawka o
   expect(
     await runBoardCommand(examId, teacherId, {
       kind: "setAnswers",
-      slotId: first.slotId,
+      slotId: first.slotIds[0]!,
       answers: { title: "Dron ", notes: "spóźni się" },
     }),
   ).toEqual({ ok: false, code: "NO_CHANGE" })
@@ -101,7 +101,7 @@ test("Cofnij po wypisaniu całego zespołu (osoba po osobie) przywraca odpowiedz
     { title: "Robot" },
   ])
   const slots = await db.enrollment.findMany({ where: { examId }, select: { slotId: true } })
-  expect(slots).toEqual([{ slotId: enrolled.slotId }, { slotId: enrolled.slotId }])
+  expect(slots).toEqual([{ slotId: enrolled.slotIds[0]! }, { slotId: enrolled.slotIds[0]! }])
 })
 
 test("harmonogram: tylko odpowiedzi na pola „Pokazuj uczestnikom”, czas zapisu tylko po włączeniu", async () => {

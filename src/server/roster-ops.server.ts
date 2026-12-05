@@ -21,14 +21,18 @@ async function planImport(tx: Tx, examId: string, rosterName: string, csv: strin
         firstName: true,
         lastName: true,
         email: true,
-        enrollment: { select: { grade: true, slot: { select: { startsAt: true } } } },
+        enrollments: {
+          orderBy: { slot: { startsAt: "asc" } },
+          select: { grade: true, slot: { select: { startsAt: true } } },
+        },
       },
     }),
   ])
-  const existing = entries.map(({ enrollment, ...e }) => ({
+  // shortcut: podgląd pokazuje najwcześniejszy slot i pierwszą ocenę, a import usuwa wszystkie zapisy osoby; lista slotów, gdy prowadzący zaczną skreślać osoby z kilkoma zapisami
+  const existing = entries.map(({ enrollments, ...e }) => ({
     ...e,
-    slotStartsAt: enrollment?.slot.startsAt ?? null,
-    grade: enrollment?.grade ?? null,
+    slotStartsAt: enrollments[0]?.slot.startsAt ?? null,
+    grade: enrollments.find((x) => x.grade)?.grade ?? null,
   }))
   const rosterId = roster?.id ?? null
   const plan = planRosterImport(parsed, rosterId ?? "", existing)
@@ -172,11 +176,7 @@ export async function deleteEntry(
   studentNumber: string,
 ): Promise<Result> {
   return withExamLock(examId, { teacher: userId }, async (tx): Promise<Result> => {
-    if (
-      await tx.enrollment.findUnique({
-        where: { examId_studentNumber: { examId, studentNumber } },
-      })
-    ) {
+    if (await tx.enrollment.findFirst({ where: { examId, studentNumber } })) {
       return { ok: false, code: "ENTRY_HAS_ENROLLMENT" }
     }
     await tx.rosterEntry.deleteMany({ where: { examId, studentNumber } })

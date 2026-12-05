@@ -9,6 +9,7 @@ import { createExam, enroll, inDays } from "./fixtures"
 test("duplikat kopiuje ustawienia i listy, bez slotów i zapisów; bez list na życzenie", async () => {
   const { examId, teacherId } = await createExam({
     maxTeamSize: 3,
+    enrollmentsPerStudent: 2,
     fields: [{ id: "t", label: "Temat", required: true }],
     rosters: {
       g1: { students: ["1", "2"], slots: [inDays(1)] },
@@ -32,6 +33,7 @@ test("duplikat kopiuje ustawienia i listy, bez slotów i zapisów; bez list na �
     name: "Kolokwium (kopia)",
     description: "Sala 1",
     maxTeamSize: 3,
+    enrollmentsPerStudent: 2,
     assignmentMode: "MANUAL",
     showSlotTimes: false,
     fields: [{ id: "t", label: "Temat", required: true }],
@@ -55,22 +57,24 @@ test("duplikat kopiuje ustawienia i listy, bez slotów i zapisów; bez list na �
   expect(await copyExam(examId, stranger.teacherId, true)).toEqual({ ok: false, code: "NOT_FOUND" })
 })
 
+const settings = {
+  name: "Nowa",
+  description: "Sala 9",
+  defaultSlotMinutes: 45,
+  enrollmentsPerStudent: 1,
+  assignmentMode: "MANUAL" as const,
+  requireEmailLogin: false,
+  showSlotTimes: true,
+  showEnrolledAt: false,
+  fields: [],
+}
+
 test("edycja po starcie: zespół nie mniejszy niż największy istniejący; reszta zmienia się od razu", async () => {
   const { examId, teacherId } = await createExam({
     maxTeamSize: 3,
     rosters: { g1: { students: ["1", "2", "3"], slots: [inDays(1), inDays(2)] } },
   })
   await enroll(examId, ["1", "2"])
-  const settings = {
-    name: "Nowa",
-    description: "Sala 9",
-    defaultSlotMinutes: 45,
-    assignmentMode: "MANUAL" as const,
-    requireEmailLogin: false,
-    showSlotTimes: true,
-    showEnrolledAt: false,
-    fields: [],
-  }
   const opens = { opensDate: "2030-01-07", opensTime: "08:30" }
 
   expect(
@@ -91,6 +95,24 @@ test("edycja po starcie: zespół nie mniejszy niż największy istniejący; res
   })
   const slots = await db.slot.findMany({ where: { examId } })
   expect(slots.every((s) => s.endsAt.getTime() - s.startsAt.getTime() === 30 * 60_000)).toBe(true)
+})
+
+test("liczby zapisów nie da się zmniejszyć poniżej tego, co ktoś już ma", async () => {
+  const { examId, teacherId } = await createExam({
+    enrollmentsPerStudent: 2,
+    rosters: { g1: { students: ["1", "2"], slots: [inDays(1), inDays(3), inDays(5), inDays(7)] } },
+  })
+  await enroll(examId, ["1"])
+  const referaty = { ...settings, maxTeamSize: 1, opensDate: "", opensTime: "" }
+  expect(
+    await updateExamSettings(examId, teacherId, { ...referaty, enrollmentsPerStudent: 1 }),
+  ).toEqual({ ok: false, code: "ENROLLMENTS_BELOW_EXISTING", studentNumbers: ["1"] })
+  expect(
+    await updateExamSettings(examId, teacherId, { ...referaty, enrollmentsPerStudent: 3 }),
+  ).toEqual({ ok: true })
+  expect(await db.exam.findUnique({ where: { id: examId } })).toMatchObject({
+    enrollmentsPerStudent: 3,
+  })
 })
 
 test("prowadzący widzi i eksportuje tylko swoje zaliczenia", async () => {

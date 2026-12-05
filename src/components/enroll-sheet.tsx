@@ -18,6 +18,8 @@ import { scheduleQuery } from "@/server/schedule"
 
 export type PickedSlot = { id: string; label: string }
 
+type OnEnrolled = (slotIds: string[], ticket: TicketData) => void
+
 /** Panel zapisu: formularz (`children`) albo po zapisie bilet. */
 export function EnrollSheet({
   place,
@@ -27,6 +29,7 @@ export function EnrollSheet({
   onOpenChange,
   ticket,
   onShowOnBoard,
+  onMore,
   children,
 }: {
   place: string
@@ -36,6 +39,8 @@ export function EnrollSheet({
   onOpenChange: (open: boolean) => void
   ticket: TicketData | null
   onShowOnBoard: () => void
+  /** Tylko gdy da się jeszcze wybrać slot: w Losowaniu brakujący zapis znaczy, że wolnych już nie ma. */
+  onMore?: () => void
   children: React.ReactNode
 }) {
   return (
@@ -46,7 +51,16 @@ export function EnrollSheet({
           {ticket ? (
             <>
               <Ticket ticket={ticket} place={place} numbering={numbering} />
-              <Button size="lg" onClick={onShowOnBoard}>
+              {ticket.missing > 0 && onMore && (
+                <Button size="lg" onClick={onMore}>
+                  Zapisz się na kolejny slot
+                </Button>
+              )}
+              <Button
+                size="lg"
+                variant={ticket.missing > 0 && onMore ? "outline" : "default"}
+                onClick={onShowOnBoard}
+              >
                 Pokaż na planszy
               </Button>
             </>
@@ -80,7 +94,7 @@ function useDraw(
   examId: string,
   assignmentMode: AssignmentMode,
   picked: PickedSlot | null,
-  onEnrolled: (slotId: string, ticket: TicketData) => void,
+  onEnrolled: OnEnrolled,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -93,14 +107,14 @@ function useDraw(
       return outcome
     },
     onSuccess: (outcome) => {
-      if (outcome.ok) onEnrolled(outcome.slotId, outcome.ticket)
+      if (outcome.ok) onEnrolled(outcome.slotIds, outcome.ticket)
     },
     onError: (error) => console.error(error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: scheduleQuery(examId).queryKey }),
   })
 }
 
-const PENDING_TEXT = { RANDOM: "Losowanie slotu…", MANUAL: "Zapisywanie…" }
+const PENDING_TEXT = { RANDOM: "Losowanie…", MANUAL: "Zapisywanie…" }
 
 function outcomeNotice(outcome: Result | undefined, studentNumbers: string[], when: SlotWhen) {
   return outcome && !outcome.ok ? failureNotice(outcome, studentNumbers, when) : null
@@ -138,7 +152,7 @@ export function EnrollForm({
   fields: ExamField[]
   submitLabel: string
   slotWhen: SlotWhen
-  onEnrolled: (slotId: string, ticket: TicketData) => void
+  onEnrolled: OnEnrolled
 }) {
   const team = maxTeamSize > 1
   const draw = useDraw(examId, assignmentMode, picked, onEnrolled)

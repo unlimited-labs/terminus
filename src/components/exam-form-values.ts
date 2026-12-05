@@ -14,6 +14,7 @@ export function examFormValues(
     | "description"
     | "defaultSlotMinutes"
     | "maxTeamSize"
+    | "enrollmentsPerStudent"
     | "assignmentMode"
     | "requireEmailLogin"
     | "showSlotTimes"
@@ -28,6 +29,7 @@ export function examFormValues(
       description: "",
       defaultSlotMinutes: 15,
       maxTeamSize: 1,
+      enrollmentsPerStudent: 1,
       assignmentMode: "RANDOM",
       requireEmailLogin: false,
       showSlotTimes: true,
@@ -43,6 +45,7 @@ export function examFormValues(
     description: exam.description,
     defaultSlotMinutes: exam.defaultSlotMinutes,
     maxTeamSize: exam.maxTeamSize,
+    enrollmentsPerStudent: exam.enrollmentsPerStudent,
     assignmentMode: exam.assignmentMode,
     requireEmailLogin: exam.requireEmailLogin,
     showSlotTimes: exam.showSlotTimes,

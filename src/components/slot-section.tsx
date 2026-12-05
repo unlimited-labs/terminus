@@ -31,7 +31,8 @@ export function CapacitySummary({ exam }: { exam: ExamDetail }) {
           <li key={roster.id} className={places < people ? "text-destructive" : undefined}>
             {many ? `${roster.name}: ` : ""}
             <span className="tabular-nums">
-              indeksy: {people}, miejsca w slotach: {places}
+              {exam.enrollmentsPerStudent > 1 ? "zapisy do obsadzenia" : "indeksy"}: {people},
+              miejsca w slotach: {places}
             </span>
             {places < people && " — za mało miejsc!"}
           </li>

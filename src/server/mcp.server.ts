@@ -90,7 +90,7 @@ export const mcpHandler = createMcpHandler(
       {
         title: "Lista zaliczeń",
         description:
-          "Zaliczenia, które prowadzę, od najnowszych: etap, liczba osób na listach i zapisanych, terminy slotów.",
+          "Zaliczenia, które prowadzę, od najnowszych: etap, liczba osób na listach i zapisów, terminy slotów.",
         inputSchema: z.object({}),
         outputSchema: listExamsOutput,
         annotations: READ,
@@ -103,7 +103,7 @@ export const mcpHandler = createMcpHandler(
       {
         title: "Zaliczenie",
         description:
-          "Pełny stan zaliczenia: ustawienia, prowadzący, listy indeksów, sloty, osoby z zapisem i oceną, link do strony zapisów.",
+          "Pełny stan zaliczenia: ustawienia, prowadzący, listy indeksów, sloty, osoby z zapisami i ocenami (wiersz na każdy zapis osoby), link do strony zapisów.",
         inputSchema: examIdSchema,
         outputSchema: examDetailOutput,
         annotations: READ,

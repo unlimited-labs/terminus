@@ -4,7 +4,7 @@ import { toast } from "sonner"
 
 import { parseOrToast } from "@/components/form"
 import { toastFailure, toastUnexpected } from "@/components/use-result-mutation"
-import { enqueue, settle, type BoardCommand, type BoardQueue } from "@/domain/board"
+import { enqueue, seatRef, settle, type BoardCommand, type BoardQueue } from "@/domain/board"
 import { boardCommandSchema } from "@/schemas/board"
 import { applyBoardCommand } from "@/server/board"
 import { examQuery, examsQuery } from "@/server/exams"
@@ -24,7 +24,7 @@ const DONE_MESSAGES: Record<BoardCommand["kind"], string> = {
 function doneMessage(command: BoardCommand, exam: ExamDetail) {
   if (command.kind !== "move") return DONE_MESSAGES[command.kind]
   if (command.toSlotId === null) return "Usunięto zapis."
-  const before = exam.people.find((p) => p.studentNumber === command.studentNumber)
+  const before = exam.people.find((p) => seatRef(p) === command.studentNumber)
   return before?.slotId === null ? "Zapisano ręcznie." : DONE_MESSAGES.move
 }
 

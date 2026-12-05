@@ -8,6 +8,7 @@ import { SlotSection } from "@/components/slot-section"
 import { TeacherSection } from "@/components/teacher-section"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useExamChanges } from "@/components/use-exam-changes"
+import { rosterPeople } from "@/domain/schedule"
 import { examQuery } from "@/server/exams"
 
 import { loadExam } from "./-load-exam"
@@ -46,7 +47,9 @@ function ExamPage() {
         <div className="flex flex-wrap items-center gap-4 border-b pb-2">
           <TabsList data-tour="exam-tabs" variant="line" className="flex-wrap">
             <TabsTrigger value="sloty">Sloty ({exam.slots.length})</TabsTrigger>
-            <TabsTrigger value="lista">Lista indeksów ({exam.people.length})</TabsTrigger>
+            <TabsTrigger value="lista">
+              Lista indeksów ({rosterPeople(exam.people).length})
+            </TabsTrigger>
             <TabsTrigger value="ustawienia">Ustawienia</TabsTrigger>
             <TabsTrigger value="prowadzacy">Prowadzący ({exam.teachers.length})</TabsTrigger>
           </TabsList>

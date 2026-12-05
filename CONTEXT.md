@@ -32,8 +32,12 @@ Nazwany zbiór indeksów (z imionami i nazwiskami) uprawnionych do zapisu na dan
 _Avoid_: Lista studentów, grupa
 
 **Zapis**:
-Przypisanie jednego indeksu z listy indeksów do jednego slotu w ramach zaliczenia; najwyżej jeden na indeks w zaliczeniu.
+Przypisanie jednego indeksu z listy indeksów do jednego slotu w ramach zaliczenia; indeks ma ich najwyżej tyle, ile wynosi liczba zapisów zaliczenia, i nigdy dwóch w tym samym slocie.
 _Avoid_: Rezerwacja, rejestracja
+
+**Liczba zapisów**:
+Ustawienie zaliczenia: ile slotów zajmuje każdy indeks (domyślnie 1; np. 2, gdy każdy wygłasza dwa referaty w semestrze). Komplet to tyle zapisów, ile wynosi ta liczba; ocena i odpowiedzi należą do każdego zapisu osobno.
+_Avoid_: Wielokrotny zapis, podejścia, terminy poprawkowe
 
 **Zespół**:
 Indeksy zapisane w tym samym slocie, zaliczające razem, także z różnych list indeksów; slot mieści dokładnie jeden zespół, a zespół jednoosobowy to zaliczenie indywidualne.
@@ -56,11 +60,11 @@ Ustawienie zaliczenia, wspólne dla wszystkich jego list indeksów: **Losowanie*
 _Avoid_: Tryb zapisów
 
 **Losowanie**:
-Sposób przydziału, w którym system sam wybiera slot z wolnych slotów listy zapisującego przy zapisie.
+Sposób przydziału, w którym system sam wybiera slot z wolnych slotów listy zapisującego przy zapisie. Przy liczbie zapisów większej niż 1 jedno wysłanie formularza losuje cały komplet, rozłożony w czasie: po jednym slocie z każdej z równych części harmonogramu listy, z tego samego miejsca w części, nigdy tego samego dnia ani w sąsiednich dniach harmonogramu (przy mniej niż 2 dniach na zapis: tylko nie tego samego dnia). Gdy żaden wolny slot tego nie spełnia, komplet wygrywa z odstępem: osoba dostaje wolny slot najdalszy od już posiadanych. Zapis niepełny zostaje tylko wtedy, gdy wolnych slotów jest mniej niż brakujących zapisów.
 _Avoid_: Wybór terminu
 
 **Wybór**:
-Sposób przydziału, w którym student sam wskazuje wolny slot; slot musi należeć do listy zapisującego, a zajęty slot jest niedostępny (nie ma dołączania do cudzego zespołu).
+Sposób przydziału, w którym student sam wskazuje wolny slot; slot musi należeć do listy zapisującego, a zajęty slot jest niedostępny (nie ma dołączania do cudzego zespołu). Przy liczbie zapisów większej niż 1 student wybiera sloty po jednym, do kompletu; odstępu między nimi system nie pilnuje.
 _Avoid_: Rezerwacja
 
 **Zapisujący**:

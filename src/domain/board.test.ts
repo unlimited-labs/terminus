@@ -6,6 +6,7 @@ import {
   dragId,
   dropCommand,
   enqueue,
+  freeSeatNumbers,
   gradesLostBy,
   parseDragId,
   settle,
@@ -391,6 +392,62 @@ function queued(...commands: BoardCommand[]) {
   }
   return { queue: queue!, shown }
 }
+
+const seatSlots = (s: BoardState) => s.people.map((p) => p.slotId)
+
+describe("kilka zapisów na osobę", () => {
+  const two: BoardState = {
+    maxTeamSize: 2,
+    slots: [{ id: "s1" }, { id: "s2" }],
+    people: [
+      { studentNumber: "1", nr: 1, slotId: "s1", firstName: "Anna", lastName: "A", ...ungraded },
+      { studentNumber: "1", nr: 2, slotId: null, firstName: "Anna", lastName: "A", ...ungraded },
+      { studentNumber: "2", nr: 1, slotId: "s2", firstName: "Bartek", lastName: "B", ...ungraded },
+    ],
+  }
+  test("miejsce nr 1 to sam indeks, dalsze `indeks/nr`; Cofnij wskazuje to samo miejsce", () => {
+    const moved = applyCommand(two, { kind: "move", studentNumber: "1/2", toSlotId: "s2" })
+    if (!moved.ok) throw new Error(moved.code)
+    expect(seatSlots(moved.state)).toEqual(["s1", "s2", "s2"])
+    expect(moved.inverse).toMatchObject({ kind: "move", studentNumber: "1/2", toSlotId: null })
+  })
+
+  test("ta sama osoba nie trafi dwa razy do jednego slotu", () => {
+    expect(applyCommand(two, { kind: "move", studentNumber: "1/2", toSlotId: "s1" })).toEqual({
+      ok: false,
+      code: "ALREADY_IN_SLOT",
+    })
+    const both = applyOk(two, { kind: "move", studentNumber: "1/2", toSlotId: "s2" })
+    expect(applyCommand(both, { kind: "swapPeople", a: "1", b: "2" })).toEqual({
+      ok: false,
+      code: "ALREADY_IN_SLOT",
+    })
+  })
+
+  test("zamiana dwóch zapisów tej samej osoby niczego nie zmienia", () => {
+    const both = applyOk(two, { kind: "move", studentNumber: "1/2", toSlotId: "s2" })
+    expect(applyCommand(both, { kind: "swapPeople", a: "1", b: "1/2" })).toEqual({
+      ok: false,
+      code: "NO_CHANGE",
+    })
+  })
+
+  test("zmiana nazwiska obejmuje wszystkie miejsca osoby", () => {
+    const renamed = applyOk(two, {
+      kind: "rename",
+      studentNumber: "1",
+      firstName: "Ala",
+      lastName: "Kot",
+    })
+    expect(renamed.people.map((p) => p.firstName)).toEqual(["Ala", "Ala", "Bartek"])
+  })
+
+  test("freeSeatNumbers: najniższe wolne numery zapisu", () => {
+    expect(freeSeatNumbers([], 2)).toEqual([1, 2])
+    expect(freeSeatNumbers([2], 2)).toEqual([1, 3])
+    expect(freeSeatNumbers([1, 2], 0)).toEqual([])
+  })
+})
 
 describe("kolejka poleceń tablicy", () => {
   const toS3: BoardCommand = { kind: "move", studentNumber: "4", toSlotId: "s3" }

@@ -151,7 +151,8 @@ type ExportSlot = { id: string; startsAt: Date; endsAt: Date }
 type ExportPerson = BoardPerson & { rosterName: string }
 
 /**
- * Eksport zapisów: wiersz na osobę, po początku slotu i nazwisku; niezapisani na końcu;
+ * Eksport zapisów: wiersz na zapis (przy kilku zapisach na osobę także na każdy brakujący do
+ * kompletu), po początku slotu i nazwisku; niezapisani na końcu;
  * ocena i komentarz po imieniu, potem kolumny dodatkowych pól.
  */
 export function buildExportCsv(

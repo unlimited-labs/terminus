@@ -12,6 +12,7 @@ const schedule = (name: string): Schedule => ({
   description: "",
   teacherNames: "",
   maxTeamSize: 1,
+  enrollmentsPerStudent: 1,
   assignmentMode: "MANUAL",
   requireEmailLogin: false,
   showSlotTimes: true,

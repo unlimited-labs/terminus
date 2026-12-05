@@ -241,6 +241,7 @@ const examForm = {
   description: "",
   defaultSlotMinutes: 20,
   maxTeamSize: 1,
+  enrollmentsPerStudent: 1,
   assignmentMode: "RANDOM",
   requireEmailLogin: false,
   showSlotTimes: true,
@@ -254,16 +255,19 @@ const notFound = { isError: true, structuredContent: { code: "NOT_FOUND" } }
 
 test("create_exam i update_exam: nowe zaliczenie, zmiana ustawień; cudze → NOT_FOUND", async () => {
   const { teacherId } = await createExam({ rosters: {} })
-  const created = await callTool(teacherId, "create_exam", examForm)
+  const created = await callTool(teacherId, "create_exam", {
+    ...examForm,
+    enrollmentsPerStudent: 2,
+  })
   expect(created.isError).toBe(false)
   const { examId } = createExamOutput.parse(created.structuredContent)
   const exam = await callTool(teacherId, "get_exam", { examId })
-  expect(exam.structuredContent).toMatchObject({ name: "Egzamin" })
+  expect(exam.structuredContent).toMatchObject({ name: "Egzamin", enrollmentsPerStudent: 2 })
 
   const updated = await callTool(teacherId, "update_exam", { ...examForm, name: "Nowa", examId })
   expect(updated).toMatchObject({ isError: false, structuredContent: {} })
   const renamed = await callTool(teacherId, "get_exam", { examId })
-  expect(renamed.structuredContent).toMatchObject({ name: "Nowa" })
+  expect(renamed.structuredContent).toMatchObject({ name: "Nowa", enrollmentsPerStudent: 1 })
 
   const other = await createExam({ rosters: {} })
   expect(await callTool(other.teacherId, "update_exam", { ...examForm, examId })).toMatchObject(

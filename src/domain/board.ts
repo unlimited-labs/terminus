@@ -1,13 +1,31 @@
 import type { Answers } from "./fields.ts"
 
+/** Miejsce osoby na tablicy: jeden jej zapis albo zapis brakujący do kompletu (`slotId: null`). */
 export type BoardPerson = {
   studentNumber: string
+  /** Numer zapisu osoby; bez niego 1. */
+  nr?: number
   slotId: string | null
   firstName: string
   lastName: string
   answers?: Answers
   grade?: Grade | null
   gradeComment?: string | null
+}
+
+/**
+ * Identyfikator miejsca w poleceniach tablicy: sam indeks dla zapisu nr 1, inaczej `indeks/nr`,
+ * więc przy jednym zapisie na osobę polecenia wyglądają jak dawniej.
+ */
+export const seatRef = (p: { studentNumber: string; nr?: number }) =>
+  p.nr && p.nr > 1 ? `${p.studentNumber}/${p.nr}` : p.studentNumber
+
+/** `count` najniższych numerów zapisu, których osoba jeszcze nie używa. */
+export function freeSeatNumbers(used: number[], count: number): number[] {
+  const taken = new Set(used)
+  const free: number[] = []
+  for (let nr = 1; free.length < count; nr++) if (!taken.has(nr)) free.push(nr)
+  return free
 }
 
 export const GRADES = ["G2", "G3", "G3_5", "G4", "G4_5", "G5", "ABSENT"] as const
@@ -20,7 +38,10 @@ export type BoardState<P extends BoardPerson = BoardPerson> = {
   people: P[]
 }
 
-/** `toSlotId: null` to panel "Niezapisani"; `answers` i `grade(s)` niesie Cofnij wypisania. */
+/**
+ * `toSlotId: null` to panel "Niezapisani"; `answers` i `grade(s)` niesie Cofnij wypisania.
+ * Osobę wskazuje `seatRef` (poza `rename`, które dotyczy osoby, nie miejsca).
+ */
 export type BoardCommand =
   | {
       kind: "move"
@@ -49,6 +70,7 @@ export type BoardErrorCode =
   | "PERSON_NOT_FOUND"
   | "NOT_ENROLLED"
   | "NO_CHANGE"
+  | "ALREADY_IN_SLOT"
 
 export type BoardResult<S> =
   | { ok: true; state: S; inverse: BoardCommand }
@@ -62,7 +84,7 @@ const teamOf = <P extends BoardPerson>(s: BoardState<P>, slotId: string) =>
 const teamSize = (s: BoardState, slotId: string) => teamOf(s, slotId).length
 const hasSlot = (s: BoardState, id: string) => s.slots.some((slot) => slot.id === id)
 const findPerson = <P extends BoardPerson>(s: BoardState<P>, n: string) =>
-  s.people.find((p) => p.studentNumber === n)
+  s.people.find((p) => seatRef(p) === n)
 
 const gradeOf = (p: BoardPerson): GradeEntry => ({
   grade: p.grade ?? null,
@@ -94,7 +116,7 @@ function move<P extends BoardPerson>(s: BoardState<P>, c: Command<"move">): Step
     ),
     inverse: {
       kind: "move",
-      studentNumber: p.studentNumber,
+      studentNumber: seatRef(p),
       toSlotId: p.slotId,
       ...(to === null && p.answers && { answers: p.answers }),
       ...(to === null && isGraded(p) && { grade: gradeOf(p) }),
@@ -107,7 +129,8 @@ function swapPeople<P extends BoardPerson>(s: BoardState<P>, c: Command<"swapPeo
   const b = findPerson(s, c.b)
   if (!a || !b) return "PERSON_NOT_FOUND"
   if (a.slotId === null || b.slotId === null) return "NOT_ENROLLED"
-  if (a.slotId === b.slotId) return "NO_CHANGE"
+  // Dwa zapisy tej samej osoby: zamiana przeniosłaby oceny między slotami.
+  if (a.slotId === b.slotId || a.studentNumber === b.studentNumber) return "NO_CHANGE"
   const swapped = new Map([
     [a, b.slotId],
     [b, a.slotId],
@@ -132,12 +155,14 @@ function swapSlots<P extends BoardPerson>(
 }
 
 function rename<P extends BoardPerson>(s: BoardState<P>, c: Command<"rename">): Step<P> {
-  const p = findPerson(s, c.studentNumber)
+  const p = s.people.find((q) => q.studentNumber === c.studentNumber)
   if (!p) return "PERSON_NOT_FOUND"
   if (p.firstName === c.firstName && p.lastName === c.lastName) return "NO_CHANGE"
   return {
     people: s.people.map((q) =>
-      q === p ? { ...q, firstName: c.firstName, lastName: c.lastName } : q,
+      q.studentNumber === p.studentNumber
+        ? { ...q, firstName: c.firstName, lastName: c.lastName }
+        : q,
     ),
     inverse: { ...c, firstName: p.firstName, lastName: p.lastName },
   }
@@ -157,10 +182,10 @@ function unenrollTeam<P extends BoardPerson>(
     inverse: {
       kind: "enrollTeam",
       slotId,
-      studentNumbers: team.map((p) => p.studentNumber),
+      studentNumbers: team.map(seatRef),
       ...(answers && { answers }),
       ...(graded.length > 0 && {
-        grades: Object.fromEntries(graded.map((p) => [p.studentNumber, gradeOf(p)])),
+        grades: Object.fromEntries(graded.map((p) => [seatRef(p), gradeOf(p)])),
       }),
     },
   }
@@ -176,12 +201,12 @@ function enrollTeam<P extends BoardPerson>(s: BoardState<P>, c: Command<"enrollT
   const joining = new Set(c.studentNumbers)
   return {
     people: s.people.map((q) =>
-      joining.has(q.studentNumber)
+      joining.has(seatRef(q))
         ? {
             ...q,
             slotId: c.slotId,
             ...(c.answers && { answers: c.answers }),
-            ...(c.grades?.[q.studentNumber] ?? gradeOf(q)),
+            ...(c.grades?.[seatRef(q)] ?? gradeOf(q)),
           }
         : q,
     ),
@@ -217,16 +242,16 @@ function setGrades<P extends BoardPerson>(s: BoardState<P>, c: Command<"setGrade
   const people = [...next.keys()].flatMap((n) => findPerson(s, n) ?? [])
   if (people.length !== next.size) return "PERSON_NOT_FOUND"
   if (people.some((p) => p.slotId === null)) return "NOT_ENROLLED"
-  const changed = people.some((p) => !sameGrade(p, next.get(p.studentNumber)!))
+  const changed = people.some((p) => !sameGrade(p, next.get(seatRef(p))!))
   if (!changed) return "NO_CHANGE"
   return {
     people: s.people.map((q) => {
-      const g = next.get(q.studentNumber)
+      const g = next.get(seatRef(q))
       return g ? { ...q, ...g } : q
     }),
     inverse: {
       kind: "setGrades",
-      grades: Object.fromEntries(people.map((p) => [p.studentNumber, gradeOf(p)])),
+      grades: Object.fromEntries(people.map((p) => [seatRef(p), gradeOf(p)])),
     },
   }
 }
@@ -253,8 +278,8 @@ function step<P extends BoardPerson>(s: BoardState<P>, c: BoardCommand): Step<P>
 }
 
 function inheritTeamAnswers<P extends BoardPerson>(before: P[], after: P[]): P[] {
-  const slotBefore = new Map(before.map((p) => [p.studentNumber, p.slotId]))
-  const moved = (p: P) => p.slotId !== null && slotBefore.get(p.studentNumber) !== p.slotId
+  const slotBefore = new Map(before.map((p) => [seatRef(p), p.slotId]))
+  const moved = (p: P) => p.slotId !== null && slotBefore.get(seatRef(p)) !== p.slotId
   const teamAnswers = new Map(
     after.filter((p) => p.slotId !== null && !moved(p)).map((p) => [p.slotId, p.answers]),
   )
@@ -264,12 +289,20 @@ function inheritTeamAnswers<P extends BoardPerson>(before: P[], after: P[]): P[]
   })
 }
 
+function hasPersonTwiceInSlot(people: BoardPerson[]) {
+  const seated = people
+    .filter((p) => p.slotId !== null)
+    .map((p) => `${p.slotId} ${p.studentNumber}`)
+  return new Set(seated).size < seated.length
+}
+
 export function applyCommand<P extends BoardPerson, S extends BoardState<P>>(
   state: S,
   command: BoardCommand,
 ): BoardResult<S> {
   const result = step(state, command)
   if (typeof result === "string") return { ok: false, code: result }
+  if (hasPersonTwiceInSlot(result.people)) return { ok: false, code: "ALREADY_IN_SLOT" }
   const people = inheritTeamAnswers(state.people, result.people)
   return { ok: true, state: { ...state, people }, inverse: result.inverse }
 }
@@ -279,9 +312,9 @@ export function changedPeople<P extends BoardPerson>(
   before: BoardState<P>,
   after: BoardState<P>,
 ): [P, P][] {
-  const old = new Map(before.people.map((p) => [p.studentNumber, p]))
+  const old = new Map(before.people.map((p) => [seatRef(p), p]))
   return after.people.flatMap((p): [P, P][] => {
-    const o = old.get(p.studentNumber)
+    const o = old.get(seatRef(p))
     const changed =
       o &&
       (o.slotId !== p.slotId ||
@@ -344,7 +377,7 @@ export function settle<S extends BoardState>(
 
 /** Co przeciągnięto i na co upuszczono na tablicy. */
 export type DragRef =
-  | { kind: "person"; studentNumber: string }
+  | { kind: "person"; /** `seatRef` miejsca. */ studentNumber: string }
   | { kind: "team"; slotId: string }
   | { kind: "slot"; slotId: string }
   | { kind: "pool" }
@@ -353,7 +386,7 @@ export type DragRef =
 function targetSlotId(target: DragRef, people: BoardPerson[]): string | null {
   if (target.kind === "slot") return target.slotId
   if (target.kind === "person")
-    return people.find((p) => p.studentNumber === target.studentNumber)?.slotId ?? null
+    return people.find((p) => seatRef(p) === target.studentNumber)?.slotId ?? null
   return null
 }
 

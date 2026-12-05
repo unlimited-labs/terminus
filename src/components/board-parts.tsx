@@ -10,7 +10,7 @@ import { SlotAnswers } from "@/components/slot-answers"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { dragId, parseDragId, type BoardCommand } from "@/domain/board"
+import { dragId, parseDragId, seatRef, type BoardCommand } from "@/domain/board"
 import type { ExamField } from "@/domain/fields"
 import { fullName, personLabel } from "@/domain/schedule"
 import {
@@ -46,11 +46,14 @@ const TileAction = (props: React.ComponentProps<typeof Button>) => (
 function PersonTile({
   person,
   team,
+  badge,
   highlighted,
   foreignRoster,
   onCommand,
 }: {
   person: Person
+  /** Dopisek przy indeksie, np. liczba brakujących zapisów. */
+  badge?: React.ReactNode
   /** Zespół osoby w slocie: kafelek na całą szerokość ze znaczkiem oceny. */
   team?: Person[]
   highlighted: boolean
@@ -60,7 +63,7 @@ function PersonTile({
   const [editing, setEditing] = useState(false)
   const refocusPencil = useRef(false)
   const unenrolled = person.slotId === null
-  const ref = { kind: "person", studentNumber: person.studentNumber } as const
+  const ref = { kind: "person", studentNumber: seatRef(person) } as const
   const drag = useDraggable({
     id: dragId(ref),
     type: "person",
@@ -102,7 +105,10 @@ function PersonTile({
       )}
     >
       {unenrolled ? (
-        <span className="font-semibold tabular-nums">{person.studentNumber}</span>
+        <span className="font-semibold tabular-nums">
+          {person.studentNumber}
+          {badge}
+        </span>
       ) : (
         <span className="grid flex-1 leading-tight">
           <span className="font-semibold whitespace-nowrap">{fullName(person)}</span>
@@ -131,7 +137,7 @@ function PersonTile({
           <TileAction
             aria-label={`Usuń zapis: ${fullName(person)}`}
             onClick={() =>
-              onCommand({ kind: "move", studentNumber: person.studentNumber, toSlotId: null })
+              onCommand({ kind: "move", studentNumber: seatRef(person), toSlotId: null })
             }
             className="text-muted-foreground hover:text-destructive"
           >
@@ -204,11 +210,18 @@ function AddPersonForm({
     e.preventDefault()
     const n = number.trim()
     if (!n) return
-    const person = people.find((p) => p.studentNumber === n)
-    // Tylko niezapisani: literówka nie może po cichu wyjąć kogoś z innego zespołu.
-    if (!person) return void toast.error(`Indeksu ${n} nie ma na liście zaliczenia.`)
-    if (person.slotId !== null) return void toast.error(`Indeks ${n} ma już zapis w innym slocie.`)
-    if (onCommand({ kind: "move", studentNumber: n, toSlotId: slotId })) onDone()
+    const seats = people.filter((p) => p.studentNumber === n)
+    // Tylko brakujące zapisy: literówka nie może po cichu wyjąć kogoś z innego zespołu.
+    const free = seats.find((p) => p.slotId === null)
+    if (seats.length === 0) return void toast.error(`Indeksu ${n} nie ma na liście zaliczenia.`)
+    if (!free) {
+      return void toast.error(
+        seats.length > 1
+          ? `Indeks ${n} ma już komplet zapisów.`
+          : `Indeks ${n} ma już zapis w innym slocie.`,
+      )
+    }
+    if (onCommand({ kind: "move", studentNumber: seatRef(free), toSlotId: slotId })) onDone()
   }
   return (
     <form
@@ -256,7 +269,7 @@ function useSlotDnd(slot: Slot, team: Person[], maxTeamSize: number, label: stri
     const rejects =
       incoming?.kind === "person" &&
       team.length >= maxTeamSize &&
-      !team.some((p) => p.studentNumber === incoming.studentNumber)
+      !team.some((p) => seatRef(p) === incoming.studentNumber)
     return rejects
       ? "bg-destructive/15 hover:bg-destructive/15"
       : "bg-primary/10 hover:bg-primary/10"
@@ -286,7 +299,7 @@ function TeamCell({
     <div className="grid gap-1">
       {team.map((p) => (
         <PersonTile
-          key={p.studentNumber}
+          key={seatRef(p)}
           person={p}
           team={team}
           highlighted={highlight(p)}
@@ -398,6 +411,11 @@ export function BoardSlotRow({
   )
 }
 
+/** Kafelek niezapisanego stoi za wszystkie brakujące zapisy osoby. */
+function MissingCount({ count }: { count: number }) {
+  return count > 1 ? <span className="font-normal text-muted-foreground"> ×{count}</span> : null
+}
+
 export function UnenrolledPanel({
   exam,
   highlight,
@@ -414,7 +432,11 @@ export function UnenrolledPanel({
     data: { label: "Niezapisani" },
     collisionPriority: 1,
   })
-  const unenrolled = exam.people.filter((p) => p.slotId === null)
+  const missingOf = Map.groupBy(
+    exam.people.filter((p) => p.slotId === null),
+    (p) => p.studentNumber,
+  )
+  const unenrolled = [...missingOf.values()].map((seats) => seats[0]!)
   const shown = unenrolled.filter((p) => p.studentNumber.includes(filter.trim()))
   const many = hasManyRosters(exam.rosters)
 
@@ -450,6 +472,7 @@ export function UnenrolledPanel({
                 <PersonTile
                   key={p.studentNumber}
                   person={p}
+                  badge={<MissingCount count={missingOf.get(p.studentNumber)!.length} />}
                   highlighted={highlight(p)}
                   onCommand={onCommand}
                 />

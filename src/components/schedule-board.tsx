@@ -49,23 +49,23 @@ function slotKind(slot: Slot, now: Date, mine: boolean): Kind {
   return isFreeTeamSlot(slot, now) ? "free" : "past"
 }
 
-/** `pulse`: plansza startuje na dniu „Twojego” slotu, bez filtra listy, a kafelek pulsuje. */
+/** `pulse`: plansza startuje na dniu pierwszego z `mySlotIds`, bez filtra listy, a „Twoje” kafelki pulsują. */
 export function ScheduleBoard({
   schedule,
-  mySlotId,
+  mySlotIds,
   pulse,
   pickedSlotId,
   onPick,
 }: {
   schedule: Schedule
-  mySlotId: string | null
+  mySlotIds: string[]
   pulse: boolean
   pickedSlotId: string | null
   onPick?: (slot: Slot) => void
 }) {
   const [rosterId, setRosterId] = useState<string | null>(null)
   const [chosenDay, setChosenDay] = useState(() => {
-    const shown = pulse ? schedule.slots.find((s) => s.id === mySlotId) : undefined
+    const shown = pulse ? schedule.slots.find((s) => s.id === mySlotIds[0]) : undefined
     return shown ? warsawDay(shown.startsAt) : null
   })
   const multi = hasManyRosters(schedule.rosters)
@@ -81,7 +81,7 @@ export function ScheduleBoard({
   const dayProps: DayProps = {
     slots: day,
     now: schedule.now,
-    mySlotId,
+    mySlotIds,
     pulse,
     pickedSlotId,
     onPick,
@@ -155,7 +155,7 @@ function Legend() {
 type DayProps = {
   slots: Slot[]
   now: Date
-  mySlotId: string | null
+  mySlotIds: string[]
   pulse: boolean
   pickedSlotId: string | null
   onPick?: (slot: Slot) => void
@@ -177,8 +177,8 @@ function dayBlock(day: DayProps, slot: Slot, number: number | null, box: Box | n
       key={slot.id}
       slot={slot}
       number={number}
-      kind={slotKind(slot, day.now, slot.id === day.mySlotId)}
-      pulse={day.pulse && slot.id === day.mySlotId}
+      kind={slotKind(slot, day.now, day.mySlotIds.includes(slot.id))}
+      pulse={day.pulse && day.mySlotIds.includes(slot.id)}
       picked={slot.id === day.pickedSlotId}
       onPick={day.onPick}
       rosterName={day.rosterName?.get(slot.rosterId)}

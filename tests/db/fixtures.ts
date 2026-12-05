@@ -7,6 +7,7 @@ import { withExamLock } from "@/server/exam-access.server"
 
 type ExamFixture = {
   maxTeamSize?: number
+  enrollmentsPerStudent?: number
   assignmentMode?: "RANDOM" | "MANUAL"
   fields?: { id: string; label: string; required: boolean; public?: boolean }[]
   rosters: Record<string, { students: string[]; slots: Date[] }>
@@ -15,6 +16,7 @@ type ExamFixture = {
 /** Zaliczenie z listami, wpisami i slotami (każdy slot 30 min); zwraca identyfikatory. */
 export async function createExam({
   maxTeamSize = 1,
+  enrollmentsPerStudent = 1,
   assignmentMode = "RANDOM",
   fields = [],
   rosters,
@@ -29,6 +31,7 @@ export async function createExam({
       description: "Sala 1",
       defaultSlotMinutes: 30,
       maxTeamSize,
+      enrollmentsPerStudent,
       assignmentMode,
       fields,
     },

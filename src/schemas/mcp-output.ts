@@ -20,7 +20,8 @@ export const listExamsOutput = z.object({
       description: z.string(),
       phase,
       entries: z.int(),
-      enrolled: z.int(),
+      enrolled: z.int().describe("Liczba zapisów (osoba z dwoma zapisami liczy się dwa razy)"),
+      enrollmentsPerStudent: z.int(),
       firstSlotStart: instant.nullable(),
       lastSlotEnd: instant.nullable(),
       opensAt: instant.nullable(),
@@ -35,6 +36,7 @@ export const examDetailOutput = z.object({
   description: z.string(),
   defaultSlotMinutes: z.int(),
   maxTeamSize: z.int(),
+  enrollmentsPerStudent: z.int().describe("Ile slotów zajmuje każdy indeks"),
   assignmentMode,
   requireEmailLogin: z.boolean(),
   showSlotTimes: z.boolean(),
@@ -56,21 +58,30 @@ export const examDetailOutput = z.object({
   slots: z.array(
     z.object({ id: z.string(), rosterId: z.string(), startsAt: instant, endsAt: instant }),
   ),
-  people: z.array(
-    z.object({
-      studentNumber: z.string(),
-      firstName: z.string(),
-      lastName: z.string(),
-      rosterId: z.string(),
-      slotId: z.string().nullable(),
-      enrolledAt: instant.nullable().describe("Chwila zapisu; `null` = niezapisany"),
-      answers: z.record(z.string(), z.string()),
-      grade: z.enum(GRADES).nullable(),
-      gradeComment: z.string().nullable(),
-      gradedAt: instant.nullable(),
-      gradedBy: z.string().nullable(),
-    }),
-  ),
+  people: z
+    .array(
+      z.object({
+        studentNumber: z.string(),
+        nr: z
+          .int()
+          .describe(
+            "Numer zapisu osoby; w `board_command` miejsce nr 1 to sam indeks, dalsze `indeks/nr`",
+          ),
+        firstName: z.string(),
+        lastName: z.string(),
+        rosterId: z.string(),
+        slotId: z.string().nullable(),
+        enrolledAt: instant.nullable().describe("Chwila zapisu; `null` = niezapisany"),
+        answers: z.record(z.string(), z.string()),
+        grade: z.enum(GRADES).nullable(),
+        gradeComment: z.string().nullable(),
+        gradedAt: instant.nullable(),
+        gradedBy: z.string().nullable(),
+      }),
+    )
+    .describe(
+      "Wiersz na miejsce: każdy zapis osoby i każdy brakujący do kompletu (`slotId: null`)",
+    ),
   phase,
   now: instant,
   link: z.url().describe("Strona zapisów dla studentów"),

@@ -150,6 +150,27 @@ async function noTimesExam() {
   return id
 }
 
+/** Cztery dni po jednym slocie: przy dwóch zapisach losowanie łączy dzień 1 z 3 albo 2 z 4. */
+async function multiExam(
+  name: string,
+  mode: "RANDOM" | "MANUAL",
+  enrollmentsPerStudent: number,
+  student: Student,
+) {
+  const id = await createExam(
+    name,
+    1,
+    [student],
+    [22, 23, 24, 25].map((d) => at(d, 9)),
+    [],
+  )
+  await db.exam.update({
+    where: { id },
+    data: { assignmentMode: mode, enrollmentsPerStudent },
+  })
+  return id
+}
+
 const TOPIC_FIELD = [{ id: "t", label: "Temat", required: false }]
 
 /** Ręczny przydział z polem „Temat”: dwóch studentów, dwa sloty (jeden zostaje wolny po zapisie). */
@@ -286,6 +307,16 @@ export async function seed(): Promise<Omit<E2EState, "databaseUrl">> {
     manual: await manualExam("Ręczny E2E", "MANUAL", [["990001", "Alicja", "Arbuz"]]),
     modeSwitch: await manualExam("Zmiana sposobu E2E", "RANDOM", [["990002", "Bogdan", "Burak"]]),
     noTimes: await noTimesExam(),
+    multiRandom: await multiExam("Dwa referaty losowo E2E", "RANDOM", 2, [
+      "730001",
+      "Marta",
+      "Mak",
+    ]),
+    multiManual: await multiExam("Dwa referaty z wyboru E2E", "MANUAL", 1, [
+      "730002",
+      "Norbert",
+      "Nów",
+    ]),
     emailLogin: await emailLoginExam("Logowanie mailem E2E", true),
     emailLoginSetup: await emailLoginExam("Ustawienie logowania E2E", false),
     agent: await createExam("Agent E2E", 1, [["730001", "Ala", "Agent"]], [at(22, 9)], []),

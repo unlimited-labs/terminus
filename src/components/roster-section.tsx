@@ -19,6 +19,7 @@ import {
 import { currentRosterId, hasManyRosters, rosterNames } from "@/components/roster-choice"
 import { useExamMutation, useResultMutation } from "@/components/use-result-mutation"
 import { useRosterImport, type ImportInput, type PreviewOk } from "@/components/use-roster-import"
+import { rosterPeople } from "@/domain/schedule"
 import { formatDayTime } from "@/domain/time"
 import { errorMessage, GRADE, GRADING, INVALID_ROW } from "@/messages.pl"
 import { addEntrySchema, entryEmail } from "@/schemas/roster"
@@ -37,15 +38,14 @@ export function RosterSection({ exam }: { exam: ExamDetail }) {
   const removeEntry = useExamMutation(deleteRosterEntry, exam.id)
   const removeRoster = useExamMutation(deleteRoster, exam.id)
   const emails = useQuery(entryEmailsQuery(exam.id)).data
+  const people = rosterPeople(exam.people)
 
   return (
     <SectionCard
       title={
         <>
           {multi ? "Listy indeksów" : "Lista indeksów"}{" "}
-          <span className="font-normal text-muted-foreground tabular-nums">
-            ({exam.people.length})
-          </span>
+          <span className="font-normal text-muted-foreground tabular-nums">({people.length})</span>
         </>
       }
       contentClassName="grid gap-6"
@@ -72,7 +72,7 @@ export function RosterSection({ exam }: { exam: ExamDetail }) {
           ))}
         </ul>
       )}
-      {exam.people.length > 0 && (
+      {people.length > 0 && (
         <Table>
           <TableHeader>
             <TableRow>
@@ -85,7 +85,7 @@ export function RosterSection({ exam }: { exam: ExamDetail }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {exam.people.map((p) => (
+            {people.map((p) => (
               <TableRow key={p.studentNumber}>
                 <TableCell className="tabular-nums">{p.studentNumber}</TableCell>
                 <TableCell>
@@ -101,13 +101,21 @@ export function RosterSection({ exam }: { exam: ExamDetail }) {
                   )}
                 </TableCell>
                 {multi && <TableCell>{rosterName.get(p.rosterId)}</TableCell>}
-                <TableCell>{p.slotId ? <Badge>zapisany</Badge> : null}</TableCell>
+                <TableCell>
+                  {p.enrolled > 0 && (
+                    <Badge>
+                      {exam.enrollmentsPerStudent > 1
+                        ? `zapisy ${p.enrolled}/${exam.enrollmentsPerStudent}`
+                        : "zapisany"}
+                    </Badge>
+                  )}
+                </TableCell>
                 <TableCell className="text-right">
                   <Button
                     variant="ghost"
                     size="xs"
-                    disabled={p.slotId !== null}
-                    title={p.slotId ? "Najpierw przenieś albo usuń zapis" : undefined}
+                    disabled={p.enrolled > 0}
+                    title={p.enrolled > 0 ? "Najpierw przenieś albo usuń zapis" : undefined}
                     onClick={() =>
                       removeEntry.mutate({ examId: exam.id, studentNumber: p.studentNumber })
                     }

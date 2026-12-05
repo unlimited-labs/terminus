@@ -90,7 +90,7 @@ test("skreślony z zespołu traci zapis; druga osoba zostaje w slocie z odpowied
     ok: true,
   })
   expect(await db.enrollment.findMany({ where: { examId } })).toMatchObject([
-    { studentNumber: "1", slotId: enrolled.slotId, answers: { t: "Robot" } },
+    { studentNumber: "1", slotId: enrolled.slotIds[0]!, answers: { t: "Robot" } },
   ])
   expect((await people(examId)).map(([, n]) => n)).toEqual(["1"])
 })

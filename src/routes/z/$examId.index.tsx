@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { isEnrollmentOpen, isFreeTeamSlot, msUntilOpen } from "@/domain/schedule"
 import { formatSlotWhen, slotNumbering, type SlotNumbering } from "@/domain/time"
-import { errorMessage, PICKED_SLOT_TAKEN, STUDENT_LOGIN } from "@/messages.pl"
+import { enrollmentsHint, errorMessage, PICKED_SLOT_TAKEN, STUDENT_LOGIN } from "@/messages.pl"
 import type { Ticket } from "@/server/enrollment.server"
 import { scheduleQuery, type Schedule } from "@/server/schedule"
 
@@ -54,6 +54,7 @@ function entryMode(schedule: Schedule, picked: PickedSlot | null) {
   const anyFree = schedule.slots.some((s) => isFreeTeamSlot(s, schedule.now))
   const manual = schedule.assignmentMode === "MANUAL"
   const open = isEnrollmentOpen(schedule.opensAt, schedule.now)
+  const many = schedule.enrollmentsPerStudent > 1
   return {
     anyFree,
     open,
@@ -66,7 +67,9 @@ function entryMode(schedule: Schedule, picked: PickedSlot | null) {
         ? picked
           ? `Zapisz się na ${picked.label}`
           : "Wybierz slot"
-        : "Losuj slot",
+        : many
+          ? "Losuj sloty"
+          : "Losuj slot",
     maxTeamSize: anyFree ? schedule.maxTeamSize : 1,
     fields: anyFree ? schedule.fields : [],
   }
@@ -167,6 +170,12 @@ function useLiveSchedule(examId: string, { opensAt, now }: Schedule) {
   }, [queryClient, examId, opensAt, now])
 }
 
+const ticketTitle = (ticket: Ticket) => (ticket.slots.length > 1 ? "Twoje sloty" : "Twój slot")
+
+function EnrollmentsHint({ count }: { count: number }) {
+  return count > 1 ? <p className="font-semibold">{enrollmentsHint(count)}</p> : null
+}
+
 function OpenSchedule({
   examId,
   schedule,
@@ -179,14 +188,15 @@ function OpenSchedule({
   onLoggedOut: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const [mine, setMine] = useState<{ slotId: string; ticket: Ticket } | null>(null)
+  const [mySlotIds, setMySlotIds] = useState<string[]>([])
+  const [ticket, setTicket] = useState<Ticket | null>(null)
   const numbering = slotNumbering(schedule)
   const [picked, setPickedId] = usePickedSlot(schedule, numbering)
   const [showCount, setShowCount] = useState(0)
   useLiveSchedule(examId, schedule)
 
   const mode = entryMode(schedule, picked)
-  const title = mine ? "Twój slot" : mode.action
+  const title = ticket ? ticketTitle(ticket) : mode.action
 
   return (
     <StudentPage
@@ -202,18 +212,21 @@ function OpenSchedule({
             <p className="whitespace-pre-line text-muted-foreground">{schedule.description}</p>
           )}
           <p className="text-muted-foreground">Prowadzący: {schedule.teacherNames}</p>
+          <EnrollmentsHint count={schedule.enrollmentsPerStudent} />
         </>
       }
     >
-      {!mine && <EntryNotice opensAt={schedule.opensAt} open={mode.open} anyFree={mode.anyFree} />}
+      {!ticket && (
+        <EntryNotice opensAt={schedule.opensAt} open={mode.open} anyFree={mode.anyFree} />
+      )}
       <ScheduleBoard
         key={showCount}
         schedule={schedule}
-        mySlotId={mine?.slotId ?? null}
+        mySlotIds={mySlotIds}
         pulse={showCount > 0}
         pickedSlotId={picked?.id ?? null}
         onPick={
-          mode.canPick && !mine
+          mode.canPick && !ticket
             ? (slot) => {
                 setPickedId(slot.id)
                 setOpen(true)
@@ -228,11 +241,19 @@ function OpenSchedule({
         title={title}
         open={open}
         onOpenChange={setOpen}
-        ticket={mine?.ticket ?? null}
+        ticket={ticket}
         onShowOnBoard={() => {
           setOpen(false)
           setShowCount(showCount + 1)
         }}
+        onMore={
+          mode.choosing
+            ? () => {
+                setTicket(null)
+                setOpen(false)
+              }
+            : undefined
+        }
       >
         <EnrollForm
           examId={examId}
@@ -244,11 +265,13 @@ function OpenSchedule({
           fields={mode.fields}
           submitLabel={mode.submitLabel}
           slotWhen={(at) => formatSlotWhen(at, numbering)}
-          onEnrolled={(slotId, ticket) => {
+          onEnrolled={(slotIds, issued) => {
             // Własny zapis zajmuje slot — bez toastu „zajął ktoś inny”.
             // shortcut: odświeżenie z kanału przed odpowiedzią zapisu nadal pokaże toast; blokować na czas zapisu, jeśli ktoś to zgłosi
             setPickedId(null)
-            setMine({ slotId, ticket })
+            // Nowe sloty pierwsze: „Pokaż na planszy” otwiera ich dzień.
+            setMySlotIds([...slotIds, ...issued.slots.map((s) => s.id)])
+            setTicket(issued)
           }}
         />
       </EnrollSheet>

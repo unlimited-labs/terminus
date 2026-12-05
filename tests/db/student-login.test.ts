@@ -192,7 +192,7 @@ test("zalogowany wyznacza termin zespołu z różnych list, choćby nie był wpi
   })
   expect(await enroll(examId, ["2", "1"], {}, asMe)).toMatchObject({
     ok: true,
-    ticket: { startsAt: mineSlot },
+    ticket: { slots: [{ startsAt: mineSlot }] },
   })
 })
 

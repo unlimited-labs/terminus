@@ -12,7 +12,7 @@ import { useResultMutation } from "@/components/use-result-mutation"
 import { PageTitle } from "@/components/page-title"
 import type { ExamPhase } from "@/domain/schedule"
 import { formatDateRange, formatWarsaw } from "@/domain/time"
-import { PHASE_LABEL, phaseStatus } from "@/messages.pl"
+import { enrolledWords, PHASE_LABEL, phaseStatus } from "@/messages.pl"
 import type { examsOf } from "@/server/exam-ops.server"
 import { createExam, examsQuery } from "@/server/exams"
 
@@ -112,9 +112,16 @@ function ExamRow({ exam }: { exam: Exam }) {
           <div className="col-span-2 grid gap-1 sm:col-span-1">
             <p className="text-sm tabular-nums">
               <strong>{exam.enrolled}</strong>{" "}
-              <span className="text-muted-foreground">z {exam.entries} zapisanych</span>
+              <span className="text-muted-foreground">
+                z {exam.entries * exam.enrollmentsPerStudent}{" "}
+                {enrolledWords(exam.enrollmentsPerStudent).of}
+              </span>
             </p>
-            <Meter.Root aria-label="Zapisani" value={exam.enrolled} max={exam.entries}>
+            <Meter.Root
+              aria-label={enrolledWords(exam.enrollmentsPerStudent).label}
+              value={exam.enrolled}
+              max={exam.entries * exam.enrollmentsPerStudent}
+            >
               <Meter.Track className="h-1.5 overflow-hidden rounded-full bg-secondary">
                 <Meter.Indicator className="h-full rounded-full bg-free" />
               </Meter.Track>

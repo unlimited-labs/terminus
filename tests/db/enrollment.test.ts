@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 
+import { runBoardCommand } from "@/server/board-ops.server"
 import { db } from "@/server/db.server"
 
 import { createExam, enroll, holdLock, inDays, TEST_NOW } from "./fixtures"
@@ -39,7 +40,8 @@ describe("enrollTeam", () => {
     expect(result).toMatchObject({
       ok: true,
       ticket: {
-        startsAt: inDays(3),
+        slots: [{ startsAt: inDays(3) }],
+        missing: 0,
         team: [
           { studentNumber: "11", firstName: "Imię11", lastName: "Nazwisko11" },
           { studentNumber: "12", firstName: "Imię12", lastName: "Nazwisko12" },
@@ -78,7 +80,7 @@ describe("enrollTeam", () => {
     expect(await enroll(examId, ["33", "32", "31"])).toMatchObject({
       ok: true,
       ticket: {
-        startsAt: inDays(1),
+        slots: [{ startsAt: inDays(1) }],
         team: [{ studentNumber: "31" }, { studentNumber: "32" }, { studentNumber: "33" }],
       },
     })
@@ -145,7 +147,11 @@ describe("enrollTeam: ręczny wybór slotu", () => {
     })
     const [, second] = await slotsOf(examId)
     const result = await enroll(examId, ["51"], {}, { shownMode: "MANUAL", slotId: second })
-    expect(result).toMatchObject({ ok: true, slotId: second, ticket: { startsAt: inDays(2) } })
+    expect(result).toMatchObject({
+      ok: true,
+      slotIds: [second],
+      ticket: { slots: [{ startsAt: inDays(2) }] },
+    })
   })
 
   test("dwa zespoły na ten sam slot: jeden przyjęty, drugi dostaje SLOT_UNAVAILABLE i nic nie zapisuje", async () => {
@@ -224,11 +230,80 @@ describe("enrollTeam: ręczny wybór slotu", () => {
     const first = await enroll(examId, ["91"])
     await db.exam.update({ where: { id: examId }, data: { assignmentMode: "MANUAL" } })
     const before = await db.enrollment.findMany({ where: { examId } })
-    const free = (await slotsOf(examId)).find((id) => id !== (first.ok ? first.slotId : ""))!
+    const free = (await slotsOf(examId)).find((id) => id !== (first.ok ? first.slotIds[0]! : ""))!
     expect(await enroll(examId, ["92"], {}, { shownMode: "MANUAL", slotId: free })).toMatchObject({
       ok: true,
-      slotId: free,
+      slotIds: [free],
     })
     expect(await db.enrollment.findMany({ where: { examId, studentNumber: "91" } })).toEqual(before)
+  })
+})
+
+const enrollmentsOf = (examId: string, studentNumber: string) =>
+  db.enrollment.findMany({
+    where: { examId, studentNumber },
+    orderBy: { nr: "asc" },
+    select: { nr: true, slot: { select: { startsAt: true } } },
+  })
+
+describe("kilka zapisów na osobę", () => {
+  const days = Array.from({ length: 8 }, (_, i) => inDays(1 + i))
+
+  test("losowanie: jeden zapis daje komplet slotów w odstępie co najmniej dwóch dni listy", async () => {
+    for (let round = 0; round < 10; round++) {
+      const { examId } = await createExam({
+        enrollmentsPerStudent: 2,
+        maxTeamSize: 2,
+        rosters: { g1: { students: ["1", "2"], slots: days } },
+      })
+      const result = await enroll(examId, ["1", "2"])
+      if (!result.ok) throw new Error(result.code)
+      expect(result.ticket).toMatchObject({ missing: 0, slots: [{}, {}] })
+      const [a, b] = result.ticket.slots.map((s) => s.startsAt.getTime())
+      expect(b! - a!).toBeGreaterThanOrEqual(2 * 86_400_000)
+      expect((await enrollmentsOf(examId, "2")).map((e) => e.nr)).toEqual([1, 2])
+      expect(await enroll(examId, ["1"])).toMatchObject({ ok: false, code: "ALREADY_ENROLLED" })
+    }
+  })
+
+  test("wybór: sloty po jednym aż do kompletu; bilet mówi, ile brakuje", async () => {
+    const { examId } = await createExam({
+      enrollmentsPerStudent: 2,
+      assignmentMode: "MANUAL",
+      rosters: { g1: { students: ["1"], slots: days } },
+    })
+    const [s1, s2, s3] = await slotsOf(examId)
+    const pick = (slotId?: string) => enroll(examId, ["1"], {}, { shownMode: "MANUAL", slotId })
+    expect(await pick(s1)).toMatchObject({ ok: true, ticket: { missing: 1 } })
+    expect(await pick(s1)).toMatchObject({ ok: false, code: "SLOT_UNAVAILABLE" })
+    expect(await pick(s2)).toMatchObject({
+      ok: true,
+      slotIds: [s2],
+      ticket: { missing: 0, slots: [{ startsAt: inDays(1) }, { startsAt: inDays(2) }] },
+    })
+    expect(await pick(s3)).toMatchObject({ ok: false, code: "ALREADY_ENROLLED" })
+    expect((await enrollmentsOf(examId, "1")).map((e) => e.nr)).toEqual([1, 2])
+  })
+
+  test("po usunięciu jednego zapisu losowanie dobiera brakujący z dala od pozostałego", async () => {
+    const { examId, teacherId } = await createExam({
+      enrollmentsPerStudent: 2,
+      rosters: { g1: { students: ["1"], slots: days } },
+    })
+    await enroll(examId, ["1"])
+    expect(
+      await runBoardCommand(examId, teacherId, {
+        kind: "move",
+        studentNumber: "1",
+        toSlotId: null,
+      }),
+    ).toMatchObject({ ok: true })
+    const again = await enroll(examId, ["1"])
+    expect(again).toMatchObject({ ok: true, slotIds: [expect.any(String)], ticket: { missing: 0 } })
+    expect(again.ok && again.ticket.slots).toHaveLength(2)
+    const rows = await enrollmentsOf(examId, "1")
+    const [a, b] = rows.map((e) => e.slot.startsAt.getTime())
+    expect(Math.abs(b! - a!)).toBeGreaterThanOrEqual(2 * 86_400_000)
+    expect(rows.map((e) => e.nr)).toEqual([1, 2])
   })
 })

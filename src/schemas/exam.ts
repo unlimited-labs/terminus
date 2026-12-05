@@ -1,7 +1,12 @@
 import { z } from "zod"
 
 import { ASSIGNMENT_MODES } from "../domain/draw.ts"
-import { EXAM_FIELDS_MAX, SLOT_MINUTES_MAX, TEAM_SIZE_MAX } from "../domain/limits.ts"
+import {
+  ENROLLMENTS_PER_STUDENT_MAX,
+  EXAM_FIELDS_MAX,
+  SLOT_MINUTES_MAX,
+  TEAM_SIZE_MAX,
+} from "../domain/limits.ts"
 import { tooLong } from "../messages.pl.ts"
 import { email } from "./auth.ts"
 export const examIdSchema = z.object({ examId: z.uuid() })
@@ -36,6 +41,12 @@ export const examSchema = z.object({
     .int("Podaj liczbę całkowitą.")
     .min(1, "Zespół ma co najmniej 1 osobę.")
     .max(TEAM_SIZE_MAX, `Zespół może mieć najwyżej ${TEAM_SIZE_MAX} osób.`),
+  enrollmentsPerStudent: z
+    .number({ error: "Podaj liczbę zapisów." })
+    .int("Podaj liczbę całkowitą.")
+    .min(1, "Każdy ma co najmniej 1 zapis.")
+    .max(ENROLLMENTS_PER_STUDENT_MAX, `Najwyżej ${ENROLLMENTS_PER_STUDENT_MAX} zapisów na osobę.`)
+    .describe("Ile slotów zajmuje każdy indeks (1 = zwykłe zaliczenie, 2 = np. dwa referaty)"),
   assignmentMode,
   requireEmailLogin: z.boolean(),
   showSlotTimes: z.boolean(),

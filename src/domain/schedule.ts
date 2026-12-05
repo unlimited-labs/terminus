@@ -20,7 +20,17 @@ export function msUntilOpen(opensAt: Date | null | undefined, now: Date) {
   return Math.min(opensAt.getTime() - now.getTime(), MAX_TIMEOUT_MS)
 }
 
-/** Liczniki zaliczenia: zapisane indeksy, ocenieni (sam komentarz to nie ocena) i sloty do wylosowania. */
+/** Osoby z miejsc tablicy: wiersz na indeks z liczbą jego zapisów. */
+export function rosterPeople<P extends { studentNumber: string; slotId: string | null }>(
+  seats: P[],
+) {
+  return [...Map.groupBy(seats, (p) => p.studentNumber).values()].map((own) => ({
+    ...own[0]!,
+    enrolled: own.filter((p) => p.slotId !== null).length,
+  }))
+}
+
+/** Liczniki zaliczenia: zapisy (miejsca ze slotem), ocenieni (sam komentarz to nie ocena) i sloty do wylosowania. */
 export function examCounts(
   exam: {
     people: { slotId: string | null; grade?: string | null }[]

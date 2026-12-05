@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { freeSeatNumbers } from "../domain/board.ts"
 import { filledAnswers, type Answers, type ExamField } from "../domain/fields.ts"
 import { examPhase } from "../domain/schedule.ts"
 import { teamEnrolledAt } from "../domain/time.ts"
@@ -34,6 +35,7 @@ export async function loadExam(examId: string, client: Tx = db) {
       description: true,
       defaultSlotMinutes: true,
       maxTeamSize: true,
+      enrollmentsPerStudent: true,
       assignmentMode: true,
       requireEmailLogin: true,
       showSlotTimes: true,
@@ -46,8 +48,10 @@ export async function loadExam(examId: string, client: Tx = db) {
       },
       rosters: { orderBy: { name: "asc" }, select: { id: true, name: true } },
       enrollments: {
+        orderBy: { nr: "asc" },
         select: {
           studentNumber: true,
+          nr: true,
           slotId: true,
           createdAt: true,
           answers: true,
@@ -73,7 +77,7 @@ export async function loadExam(examId: string, client: Tx = db) {
       select: { id: true, rosterId: true, startsAt: true, endsAt: true },
     }),
   ])
-  const enrollmentOf = new Map(enrollments.map((e) => [e.studentNumber, e]))
+  const enrollmentsOf = Map.groupBy(enrollments, (e) => e.studentNumber)
   const now = new Date()
   // Sloty są posortowane po startsAt i nie nachodzą na siebie (findOverlap), więc ostatni kończy się najpóźniej.
   const lastSlotEnd = slots.at(-1)?.endsAt ?? null
@@ -82,10 +86,15 @@ export async function loadExam(examId: string, client: Tx = db) {
     emailLoginAvailable,
     fields: parseFields(fields),
     slots,
-    people: entries.map((e) => {
-      const enrollment = enrollmentOf.get(e.studentNumber)
-      return {
+    people: entries.flatMap((e) => {
+      const own = enrollmentsOf.get(e.studentNumber) ?? []
+      const missing = freeSeatNumbers(
+        own.map((o) => o.nr),
+        settings.enrollmentsPerStudent - own.length,
+      )
+      const seat = (nr: number, enrollment?: (typeof own)[number]) => ({
         ...e,
+        nr,
         slotId: enrollment?.slotId ?? null,
         enrolledAt: enrollment?.createdAt ?? null,
         answers: enrollment ? parseAnswers(enrollment.answers) : {},
@@ -94,7 +103,8 @@ export async function loadExam(examId: string, client: Tx = db) {
         gradedAt: enrollment?.gradedAt ?? null,
         /** null przy `gradedAt` = konto prowadzącego usunięte. */
         gradedBy: enrollment?.gradedBy?.name ?? null,
-      }
+      })
+      return [...own.map((o) => seat(o.nr, o)), ...missing.map((nr) => seat(nr))]
     }),
     phase: examPhase(
       { entries: entries.length, lastSlotEnd, opensAt: exam.enrollmentOpensAt },
@@ -115,6 +125,7 @@ export async function loadSchedule(examId: string) {
         name: true,
         description: true,
         maxTeamSize: true,
+        enrollmentsPerStudent: true,
         assignmentMode: true,
         requireEmailLogin: true,
         showSlotTimes: true,
@@ -153,6 +164,7 @@ export async function loadSchedule(examId: string) {
     description: exam.description,
     teacherNames: exam.teachers.map((t) => t.name).join(", "),
     maxTeamSize: exam.maxTeamSize,
+    enrollmentsPerStudent: exam.enrollmentsPerStudent,
     assignmentMode: exam.assignmentMode,
     requireEmailLogin: exam.requireEmailLogin,
     showSlotTimes: exam.showSlotTimes,

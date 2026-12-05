@@ -24,7 +24,7 @@ async function setup() {
   const slotOf = async (studentNumber: string) =>
     (
       await db.enrollment.findUnique({
-        where: { examId_studentNumber: { examId: fixture.examId, studentNumber } },
+        where: { examId_studentNumber_nr: { examId: fixture.examId, studentNumber, nr: 1 } },
       })
     )?.slotId ?? null
   return { ...fixture, s1: s1!, s2: s2!, s3: s3!, g2: g2!, run, slotOf }
@@ -66,7 +66,7 @@ describe("runBoardCommand", () => {
     const { examId, teacherId, s1, s2, run } = await setup()
     const gradeOf = (studentNumber: string) =>
       db.enrollment.findUnique({
-        where: { examId_studentNumber: { examId, studentNumber } },
+        where: { examId_studentNumber_nr: { examId, studentNumber, nr: 1 } },
         select: { grade: true, gradeComment: true, gradedById: true, gradedAt: true },
       })
     await run({ kind: "move", studentNumber: "1", toSlotId: s1 })
@@ -133,6 +133,44 @@ describe("runBoardCommand", () => {
         toSlotId: null,
       }),
     ).toEqual({ ok: false, code: "NOT_FOUND" })
+  })
+
+  test("kilka zapisów na osobę: miejsca `indeks/nr`, nigdy dwa razy w jednym slocie, zamiana slotów ze wspólną osobą", async () => {
+    const { examId, teacherId } = await createExam({
+      enrollmentsPerStudent: 2,
+      maxTeamSize: 2,
+      rosters: { g1: { students: ["1", "2"], slots: [inDays(1), inDays(2)] } },
+    })
+    const [s1, s2] = (
+      await db.slot.findMany({ where: { examId }, orderBy: { startsAt: "asc" } })
+    ).map((s) => s.id)
+    const run = (command: BoardCommand) => runBoardCommand(examId, teacherId, command)
+    const mine = async () => (await loadExam(examId))!.people.filter((p) => p.studentNumber === "1")
+    const seats = async () => (await mine()).map((p) => [p.nr, p.slotId])
+
+    expect(await seats()).toEqual([
+      [1, null],
+      [2, null],
+    ])
+    expect(await run({ kind: "move", studentNumber: "1", toSlotId: s1! })).toMatchObject({
+      ok: true,
+    })
+    expect(await run({ kind: "move", studentNumber: "1/2", toSlotId: s1! })).toEqual({
+      ok: false,
+      code: "ALREADY_IN_SLOT",
+    })
+    expect(await run({ kind: "move", studentNumber: "1/2", toSlotId: s2! })).toMatchObject({
+      ok: true,
+    })
+    expect(await run({ kind: "swapSlots", a: s1!, b: s2! })).toMatchObject({ ok: true })
+    expect(await seats()).toEqual([
+      [1, s2],
+      [2, s1],
+    ])
+    expect(
+      await run({ kind: "rename", studentNumber: "1", firstName: "Ala", lastName: "Kot" }),
+    ).toMatchObject({ ok: true })
+    expect((await mine()).map((p) => p.firstName)).toEqual(["Ala", "Ala"])
   })
 
   // Jeden pusty slot na 2 osoby: bez blokady obie strony widzą go pustego i wstawiają razem 3 osoby.

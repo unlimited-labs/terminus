@@ -27,6 +27,7 @@ export async function examsOf(userId: string, now = new Date()) {
         name: true,
         description: true,
         enrollmentOpensAt: true,
+        enrollmentsPerStudent: true,
         teachers: { where: { id: { not: userId } }, select: { name: true } },
         _count: { select: { enrollments: true } },
         rosters: { select: { _count: { select: { entries: true } } } },
@@ -52,6 +53,7 @@ export async function examsOf(userId: string, now = new Date()) {
       phase: examPhase({ entries, lastSlotEnd, opensAt }, now),
       entries,
       enrolled: exam._count.enrollments,
+      enrollmentsPerStudent: exam.enrollmentsPerStudent,
       firstSlotStart: span?._min?.startsAt ?? null,
       lastSlotEnd,
       opensAt,
@@ -181,6 +183,7 @@ export function copyExam(
           description: true,
           defaultSlotMinutes: true,
           maxTeamSize: true,
+          enrollmentsPerStudent: true,
           assignmentMode: true,
           fields: true,
           enrollmentOpensAt: true,
@@ -224,7 +227,7 @@ export function copyExam(
   )
 }
 
-/** Maksymalnej wielkości zespołu nie da się zmniejszyć poniżej największego istniejącego zespołu. */
+/** Wielkości zespołu ani liczby zapisów nie da się zmniejszyć poniżej tego, co już jest zapisane. */
 export async function updateExamSettings(
   examId: string,
   userId: string,
@@ -248,6 +251,19 @@ export async function updateExamSettings(
         select: { startsAt: true },
       })
       return { ok: false, code: "TEAM_SIZE_BELOW_EXISTING", slots: slots.map((s) => s.startsAt) }
+    }
+    const perStudent = await tx.enrollment.groupBy({
+      by: ["studentNumber"],
+      where: { examId },
+      _count: true,
+    })
+    const over = perStudent.filter((p) => p._count > data.enrollmentsPerStudent)
+    if (over.length > 0) {
+      return {
+        ok: false,
+        code: "ENROLLMENTS_BELOW_EXISTING",
+        studentNumbers: over.map((p) => p.studentNumber).toSorted(),
+      }
     }
     await tx.exam.update({ where: { id: examId }, data: examRecord(data) })
     return { ok: true }

@@ -25,27 +25,29 @@ enum Grade {
 }
 
 model Exam {
-  id                 String         @id @default(uuid())
+  id                    String         @id @default(uuid())
   /// Prowadzący zaliczenia: każdy może wszystko, zawsze co najmniej jeden.
-  teachers           User[]         @relation("ExamTeachers")
-  name               String
-  description        String
-  defaultSlotMinutes Int
-  maxTeamSize        Int
+  teachers              User[]         @relation("ExamTeachers")
+  name                  String
+  description           String
+  defaultSlotMinutes    Int
+  maxTeamSize           Int
   /// Dodatkowe pola wypełniane przez studenta przy zapisie: [{ id, label, required, public }]; `public` = odpowiedź widać w harmonogramie.
-  fields             Json           @default("[]")
+  fields                Json           @default("[]")
   /// Start zapisów; null = od razu po utworzeniu.
-  enrollmentOpensAt  DateTime?      @db.Timestamptz
-  assignmentMode     AssignmentMode @default(RANDOM)
+  enrollmentOpensAt     DateTime?      @db.Timestamptz
+  assignmentMode        AssignmentMode @default(RANDOM)
+  /// Liczba zapisów: ile slotów zajmuje każdy indeks (np. dwa referaty w semestrze).
+  enrollmentsPerStudent Int            @default(1)
   /// Student wchodzi na stronę zapisów dopiero po zalogowaniu linkiem wysłanym na adres z listy.
-  requireEmailLogin  Boolean        @default(false)
+  requireEmailLogin     Boolean        @default(false)
   /// Wyłączone: student widzi numer slotu w danym dniu zamiast godziny; prowadzący dalej widzi godziny.
-  showSlotTimes      Boolean        @default(true)
+  showSlotTimes         Boolean        @default(true)
   /// Włączone: harmonogram studenta pokazuje, kiedy zespół się zapisał; prowadzący widzi to zawsze.
-  showEnrolledAt     Boolean        @default(false)
-  createdAt          DateTime       @default(now()) @db.Timestamptz
-  rosters            Roster[]
-  enrollments        Enrollment[]
+  showEnrolledAt        Boolean        @default(false)
+  createdAt             DateTime       @default(now()) @db.Timestamptz
+  rosters               Roster[]
+  enrollments           Enrollment[]
 
   @@map("exam")
 }
@@ -67,12 +69,12 @@ model RosterEntry {
   examId        String
   studentNumber String
   rosterId      String
-  roster        Roster      @relation(fields: [rosterId, examId], references: [id, examId], onDelete: Cascade)
+  roster        Roster       @relation(fields: [rosterId, examId], references: [id, examId], onDelete: Cascade)
   firstName     String
   lastName      String
   /// Adres z listy uczelni (małe litery), na który idzie link logowania; nigdy nie opuszcza panelu prowadzącego.
   email         String
-  enrollment    Enrollment?
+  enrollments   Enrollment[]
 
   @@id([examId, studentNumber])
   @@index([rosterId])
@@ -100,6 +102,8 @@ model Enrollment {
   examId        String
   exam          Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
   studentNumber String
+  /// Numer zapisu osoby (od 1): identyfikator miejsca na tablicy, nie kolejność terminów.
+  nr            Int         @default(1)
   entry         RosterEntry @relation(fields: [examId, studentNumber], references: [examId, studentNumber], onDelete: NoAction)
   slotId        String
   slot          Slot        @relation(fields: [slotId, examId], references: [id, examId], onDelete: NoAction)
@@ -114,7 +118,9 @@ model Enrollment {
   gradedById    String?
   gradedBy      User?       @relation(fields: [gradedById], references: [id], onDelete: SetNull)
 
-  @@id([examId, studentNumber])
+  @@id([examId, studentNumber, nr])
+  /// W bazie odroczone (DEFERRABLE): zamiana slotów dwóch zespołów ze wspólną osobą mija się w locie.
+  @@unique([examId, studentNumber, slotId])
   @@index([slotId])
   @@map("enrollment")
 }

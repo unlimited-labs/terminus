@@ -10,7 +10,7 @@ async function enrolledExam() {
   })
   const result = await enroll(fixture.examId, ["1"])
   if (!result.ok) throw new Error(result.code)
-  return { ...fixture, slotId: result.slotId }
+  return { ...fixture, slotId: result.slotIds[0]! }
 }
 
 test("slotu z zapisem nie da się usunąć", async () => {

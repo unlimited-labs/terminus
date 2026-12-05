@@ -1,6 +1,13 @@
 import { expect, test } from "vitest"
 
-import { examPhase, fullName, isEnrollmentOpen, isFreeSlot, msUntilOpen } from "./schedule"
+import {
+  examPhase,
+  fullName,
+  isEnrollmentOpen,
+  isFreeSlot,
+  msUntilOpen,
+  rosterPeople,
+} from "./schedule"
 
 const now = new Date("2026-10-05T08:00:00Z")
 const later = new Date("2026-10-05T09:00:00Z")
@@ -38,4 +45,16 @@ test("etap zaliczenia: przygotowanie, przed zapisami, w trakcie, zakończone", (
 
 test("pełne imię: imię, potem nazwisko", () => {
   expect(fullName({ firstName: "Anna", lastName: "Nowak" })).toBe("Anna Nowak")
+})
+
+test("rosterPeople: osoba raz, z liczbą jej zapisów", () => {
+  const seats = [
+    { studentNumber: "1", slotId: "s1" },
+    { studentNumber: "1", slotId: null },
+    { studentNumber: "2", slotId: null },
+  ]
+  expect(rosterPeople(seats)).toEqual([
+    { studentNumber: "1", slotId: "s1", enrolled: 1 },
+    { studentNumber: "2", slotId: null, enrolled: 0 },
+  ])
 })

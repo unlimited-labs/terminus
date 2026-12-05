@@ -11,7 +11,7 @@ import { DeleteExamButton } from "@/components/delete-exam-button"
 import { useLeaveExam } from "@/components/use-leave-exam"
 import { useExamMutation } from "@/components/use-result-mutation"
 import { examCounts } from "@/domain/schedule"
-import { phaseStatus } from "@/messages.pl"
+import { enrolledWords, phaseStatus } from "@/messages.pl"
 import type { ExamDetail } from "@/server/exam-state.server"
 import { deleteExam, examsQuery, updateExam } from "@/server/exams"
 
@@ -42,7 +42,7 @@ export function ExamHeader({ exam }: { exam: ExamDetail }) {
         <PageTitle>{exam.name}</PageTitle>
         <p className="opacity-90 tabular-nums">
           {exam.people.length
-            ? `${enrolled} z ${exam.people.length} zapisanych, wolnych slotów ${freeSlots}`
+            ? `${enrolled} z ${exam.people.length} ${enrolledWords(exam.enrollmentsPerStudent).of}, wolnych slotów ${freeSlots}`
             : "Brak listy indeksów"}
         </p>
         {exam.description && (

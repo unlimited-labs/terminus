@@ -25,10 +25,11 @@ function gradeData(userId: string, person: Person) {
 }
 
 async function savePerson(tx: Tx, examId: string, userId: string, prev: Person, next: Person) {
-  const key = { examId_studentNumber: { examId, studentNumber: next.studentNumber } }
+  const { studentNumber, nr } = next
+  const key = { examId_studentNumber_nr: { examId, studentNumber, nr } }
   if (prev.firstName !== next.firstName || prev.lastName !== next.lastName) {
     await tx.rosterEntry.update({
-      where: key,
+      where: { examId_studentNumber: { examId, studentNumber } },
       data: { firstName: next.firstName, lastName: next.lastName },
     })
   }
@@ -39,7 +40,7 @@ async function savePerson(tx: Tx, examId: string, userId: string, prev: Person, 
     if (prev.slotId !== null) await tx.enrollment.delete({ where: key })
   } else if (prev.slotId === null) {
     await tx.enrollment.create({
-      data: { examId, studentNumber: next.studentNumber, slotId, answers, ...grade },
+      data: { examId, studentNumber, nr, slotId, answers, ...grade },
     })
   } else if (prev.slotId !== slotId || prev.answers !== answers || gradeChanged) {
     await tx.enrollment.update({ where: key, data: { slotId, answers, ...grade } })

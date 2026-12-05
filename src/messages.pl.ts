@@ -24,6 +24,7 @@ export type AppError =
   | { code: "MODE_CHANGED"; assignmentMode: AssignmentMode }
   | Failure<ParsedRoster>
   | { code: "TEAM_SIZE_BELOW_EXISTING"; slots: Date[] }
+  | { code: "ENROLLMENTS_BELOW_EXISTING"; studentNumbers: string[] }
   | { code: "ENTRY_EXISTS"; rosterName: string }
   | {
       code:
@@ -77,8 +78,11 @@ export function errorMessage(e: AppError, when: SlotWhen = formatDayTime): strin
     case "NOT_ON_ROSTER":
       return `Tego indeksu nie ma na liście zaliczenia: ${list(e.studentNumbers)}. Sprawdź numer.`
     case "ALREADY_ENROLLED":
-      return e.enrolled
-        .map((x) => `Indeks ${x.studentNumber} ma już slot: ${when(x.startsAt)}.`)
+      return [...Map.groupBy(e.enrolled, (x) => x.studentNumber)]
+        .map(
+          ([n, slots]) =>
+            `Indeks ${n} ma już ${slots.length > 1 ? "sloty" : "slot"}: ${slots.map((x) => when(x.startsAt)).join("; ")}.`,
+        )
         .join(" ")
     case "SLOT_UNAVAILABLE":
       return "Ten slot jest już niedostępny: ktoś zapisał się chwilę przed Tobą albo slot już się zaczął. Wybierz inny."
@@ -158,6 +162,10 @@ export function errorMessage(e: AppError, when: SlotWhen = formatDayTime): strin
       return "Osoba niezapisana może trafić tylko do slotu z wolnym miejscem."
     case "NO_CHANGE":
       return "Nic się nie zmieniło."
+    case "ALREADY_IN_SLOT":
+      return "Ta osoba jest już w tym slocie."
+    case "ENROLLMENTS_BELOW_EXISTING":
+      return `Są osoby z większą liczbą zapisów: ${list(e.studentNumbers)}. Najpierw usuń ich nadmiarowe zapisy na tablicy.`
   }
 }
 
@@ -169,13 +177,32 @@ export const resultOk = (value: unknown) =>
 
 export const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? UNEXPECTED_ERROR
 
-export const SLOT_IS_FINAL = "Slot jest przydzielony na stałe."
+export const slotsFinal = (count: number) =>
+  count > 1 ? "Sloty są przydzielone na stałe." : "Slot jest przydzielony na stałe."
+
+/** Licznik zapisów: przy jednym zapisie na osobę nazywa osoby, przy kilku zapisy. */
+export const enrolledWords = (perStudent: number) =>
+  perStudent > 1
+    ? { label: "Zapisy", count: "zapisy", of: "zapisów" }
+    : { label: "Zapisani", count: "zapisani", of: "zapisanych" }
+
+export const missingEnrollments = (n: number) =>
+  `Do kompletu brakuje Ci jeszcze ${n === 1 ? "1 zapisu" : `${n} zapisów`}.`
+
+/** Tylko przy kilku zapisach na osobę. */
+export const enrollmentsHint = (n: number) =>
+  `Każda osoba zapisuje się na ${n} ${n < 5 ? "sloty" : "slotów"}.`
+
+const PARTIAL_SET_FULL =
+  "Na brakujące zapisy nie ma już wolnych slotów. Skontaktuj się z prowadzącym."
 
 export const PICKED_SLOT_TAKEN = "Wybrany slot zajął ktoś inny. Wybierz inny."
 
 /** `ALREADY_ENROLLED` dla jednej osoby: to nie błąd, tylko jej slot. */
-export const ownSlotMessage = (startsAt: Date, when: SlotWhen = formatDayTime) =>
-  `Masz już zapis: ${when(startsAt)}. ${SLOT_IS_FINAL}`
+export const ownSlotMessage = (startsAt: Date[], when: SlotWhen = formatDayTime) =>
+  startsAt.length > 1
+    ? `Twoje zapisy: ${startsAt.map(when).join("; ")}. ${slotsFinal(startsAt.length)}`
+    : `Masz już zapis: ${when(startsAt[0]!)}. ${slotsFinal(1)}`
 
 /** Komunikat odmowy zapisu i indeksy do podświetlenia w formularzu. */
 export function failureNotice(
@@ -186,17 +213,22 @@ export function failureNotice(
   if (failure.code === "MODE_CHANGED") {
     return { tone: "info", text: errorMessage(failure), flagged: [] }
   }
+  if (failure.code === "NO_FREE_SLOTS" && failure.enrolled && studentNumbers.length === 1) {
+    const own = failure.enrolled.map((e) => when(e.startsAt)).join("; ")
+    return { tone: "info", text: `Twoje zapisy: ${own}. ${PARTIAL_SET_FULL}`, flagged: [] }
+  }
   if (failure.code !== "ALREADY_ENROLLED") {
     const flagged = "studentNumbers" in failure ? failure.studentNumbers : []
     return { tone: "error", text: errorMessage(failure, when), flagged }
   }
-  const [own] = failure.enrolled
-  if (studentNumbers.length === 1 && own)
-    return { tone: "info", text: ownSlotMessage(own.startsAt, when), flagged: [] }
+  if (studentNumbers.length === 1) {
+    const own = failure.enrolled.map((e) => e.startsAt)
+    return { tone: "info", text: ownSlotMessage(own, when), flagged: [] }
+  }
   return {
     tone: "error",
     text: `${errorMessage(failure, when)} Nikogo nie zapisano.`,
-    flagged: studentNumbers.length > 1 ? failure.enrolled.map((e) => e.studentNumber) : [],
+    flagged: [...new Set(failure.enrolled.map((e) => e.studentNumber))],
   }
 }
 

@@ -41,6 +41,8 @@ const EXAMS = [
   "manual",
   "modeSwitch",
   "noTimes",
+  "multiRandom",
+  "multiManual",
   "emailLogin",
   "emailLoginSetup",
   "agent",

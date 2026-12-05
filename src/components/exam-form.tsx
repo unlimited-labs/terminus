@@ -1,7 +1,12 @@
 import type { ExamValues } from "@/components/exam-form-values"
 import { schemaSubmit, useAppForm } from "@/components/form"
 import { Notice } from "@/components/notice"
-import { EXAM_FIELDS_MAX, SLOT_MINUTES_MAX, TEAM_SIZE_MAX } from "@/domain/limits"
+import {
+  ENROLLMENTS_PER_STUDENT_MAX,
+  EXAM_FIELDS_MAX,
+  SLOT_MINUTES_MAX,
+  TEAM_SIZE_MAX,
+} from "@/domain/limits"
 import { Button } from "@/components/ui/button"
 import { EMAIL_LOGIN_UNCONFIGURED } from "@/messages.pl"
 import { examFormSchema } from "@/schemas/exam"
@@ -54,11 +59,20 @@ export function ExamForm({
             )}
           </form.AppField>
         </div>
+        <form.AppField name="enrollmentsPerStudent">
+          {(field) => (
+            <field.NumberField
+              label="Liczba zapisów na osobę (np. 2 = dwa referaty w semestrze)"
+              min={1}
+              max={ENROLLMENTS_PER_STUDENT_MAX}
+            />
+          )}
+        </form.AppField>
         <form.AppField name="assignmentMode">
           {(field) => (
             <field.ToggleField
               label="Sposób przydziału"
-              hint="Losowy: system sam wybiera slot. Ręczny: student wybiera wolny slot na planszy. Dotyczy kolejnych zapisów."
+              hint="Losowy: system sam wybiera slot, a kilka zapisów jednej osoby rozkłada równo w czasie. Ręczny: student wybiera wolne sloty na planszy. Dotyczy kolejnych zapisów."
               options={[
                 { value: "RANDOM", label: "Losowy" },
                 { value: "MANUAL", label: "Ręczny" },
