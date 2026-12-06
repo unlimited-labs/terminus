@@ -455,3 +455,50 @@ export function parseDragId(id: string | number): DragRef | undefined {
   if (prefix === "t") return { kind: "team", slotId: value }
   return undefined
 }
+
+/** Źródło „Przenieś do…” na telefonie (bez przeciągania): miejsce osoby albo cały zespół slotu. */
+export type MoveSource =
+  | { kind: "person"; /** `seatRef` miejsca. */ studentNumber: string }
+  | { kind: "team"; slotId: string }
+
+export type MoveTarget = { slotId: string; team: BoardPerson[]; command: BoardCommand }
+
+/**
+ * Sloty do wyboru w „Przenieś do…”, w kolejności slotów: osoba trafia tylko tam, gdzie jest
+ * miejsce; zespół do każdego innego slotu (zajęty = zamiana zespołów, jak przy przeciąganiu).
+ */
+export function moveTargets(state: BoardState, source: MoveSource): MoveTarget[] {
+  const teams = Map.groupBy(state.people, (p) => p.slotId)
+  if (source.kind === "team") {
+    return state.slots
+      .filter((s) => s.id !== source.slotId)
+      .map((s) => ({
+        slotId: s.id,
+        team: teams.get(s.id) ?? [],
+        command: { kind: "swapSlots", a: source.slotId, b: s.id },
+      }))
+  }
+  const from = findPerson(state, source.studentNumber)?.slotId
+  return state.slots.flatMap((s) => {
+    const team = teams.get(s.id) ?? []
+    if (s.id === from || team.length >= state.maxTeamSize) return []
+    return [
+      {
+        slotId: s.id,
+        team,
+        command: { kind: "move", studentNumber: source.studentNumber, toSlotId: s.id },
+      },
+    ]
+  })
+}
+
+/** Niezapisani z panelu: pierwsze brakujące miejsce każdej osoby i ile jej brakuje do kompletu. */
+export function unenrolledSeats<P extends BoardPerson>(
+  people: P[],
+): { seat: P; missing: number }[] {
+  const missing = Map.groupBy(
+    people.filter((p) => p.slotId === null),
+    (p) => p.studentNumber,
+  )
+  return [...missing.values()].map((seats) => ({ seat: seats[0]!, missing: seats.length }))
+}

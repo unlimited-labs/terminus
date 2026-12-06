@@ -52,3 +52,25 @@ test("telefon: strony prowadzącego nie przewijają się w bok", async ({ page }
     expect.soft(await overflowing(page), `${path} ${tab ?? ""}`).toEqual([])
   }
 })
+
+test("telefon: tablica bez przeciągania — zapis niezapisanego i przeniesienie przez „Przenieś do…”", async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto(`/zaliczenia/${exams().mobileBoard}/tablica`)
+  const slot = (time: string) => page.getByRole("listitem").filter({ hasText: time })
+  const sheet = page.getByRole("dialog")
+
+  await page.getByRole("button", { name: /^Niezapisani/ }).click()
+  await page.getByRole("button", { name: "Zapisz na slot: 500003" }).click()
+  await expect(sheet.getByRole("heading", { name: "Zapisz: 500003" })).toBeVisible()
+  await sheet.getByRole("button", { name: /09:40.*wolny/ }).click()
+  await expect(slot("09:40–10:00")).toContainText("Celina Cis")
+
+  await page.getByRole("button", { name: "Akcje: Anna Adamska" }).click()
+  await page.getByRole("menuitem", { name: "Przenieś do…" }).click()
+  await sheet.getByRole("button", { name: /09:20.*Bartosz Bąk/ }).click()
+  await expect(slot("09:20–09:40")).toContainText("Anna Adamska")
+  await expect(slot("09:00–09:20")).toContainText("wolny")
+  expect(await overflowing(page)).toEqual([])
+})

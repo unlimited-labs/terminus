@@ -362,6 +362,7 @@ export async function seed(): Promise<Omit<E2EState, "databaseUrl">> {
     liveQueue: await board([["500001", 0]]),
     liveDrag: await board(),
     mobile: await mobileExam(),
+    mobileBoard: await board(),
   }
   await db.user.create({
     data: {

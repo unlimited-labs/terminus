@@ -10,6 +10,7 @@ import {
   GRADES,
   gradesLostBy,
   isFailing,
+  moveTargets,
   parseDragId,
   seatToAdd,
   settle,
@@ -17,6 +18,7 @@ import {
   type BoardQueue,
   type BoardState,
   type GradeEntry,
+  unenrolledSeats,
 } from "./board"
 import type { Answers } from "./fields"
 
@@ -625,4 +627,38 @@ describe("seatToAdd", () => {
 
 test("isFailing: dwója i nieobecność", () => {
   expect(GRADES.filter(isFailing)).toEqual(["G2", "ABSENT"])
+})
+
+describe("moveTargets", () => {
+  test("osoba: tylko inne sloty z wolnym miejscem, polecenie move", () => {
+    const targets = moveTargets(state, { kind: "person", studentNumber: "3" })
+    expect(targets.map((t) => t.slotId)).toEqual(["s3", "other-roster"])
+    expect(targets[0]!.command).toEqual({ kind: "move", studentNumber: "3", toSlotId: "s3" })
+  })
+
+  test("niezapisany: każdy slot z miejscem, także ten z jedną osobą", () => {
+    const targets = moveTargets(state, { kind: "person", studentNumber: "4" })
+    expect(targets.map((t) => t.slotId)).toEqual(["s2", "s3", "other-roster"])
+    expect(targets[0]!.team.map((p) => p.studentNumber)).toEqual(["3"])
+  })
+
+  test("zespół: każdy inny slot, zajęty oznacza zamianę (swapSlots)", () => {
+    const targets = moveTargets(state, { kind: "team", slotId: "s1" })
+    expect(targets.map((t) => t.slotId)).toEqual(["s2", "s3", "other-roster"])
+    expect(targets[0]!.command).toEqual({ kind: "swapSlots", a: "s1", b: "s2" })
+    expect(applyCommand(state, targets[0]!.command).ok).toBe(true)
+  })
+})
+
+test("unenrolledSeats: pierwsze brakujące miejsce osoby i liczba brakujących zapisów", () => {
+  const people = [
+    { studentNumber: "1", nr: 1, slotId: "s1", firstName: "A", lastName: "A" },
+    { studentNumber: "1", nr: 2, slotId: null, firstName: "A", lastName: "A" },
+    { studentNumber: "2", nr: 1, slotId: null, firstName: "B", lastName: "B" },
+    { studentNumber: "2", nr: 2, slotId: null, firstName: "B", lastName: "B" },
+  ]
+  expect(unenrolledSeats(people).map((u) => [u.seat.studentNumber, u.seat.nr, u.missing])).toEqual([
+    ["1", 2, 1],
+    ["2", 1, 2],
+  ])
 })

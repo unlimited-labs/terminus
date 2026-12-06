@@ -53,6 +53,7 @@ const EXAMS = [
   "liveQueue",
   "liveDrag",
   "mobile",
+  "mobileBoard",
 ] as const
 
 /** Każdy test, który zmienia dane, ma własne zaliczenie — pliki i testy (`-g`) działają osobno. */

@@ -10,7 +10,14 @@ import { SlotAnswers } from "@/components/slot-answers"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { dragId, parseDragId, seatRef, seatToAdd, type BoardCommand } from "@/domain/board"
+import {
+  dragId,
+  parseDragId,
+  seatRef,
+  seatToAdd,
+  unenrolledSeats,
+  type BoardCommand,
+} from "@/domain/board"
 import type { ExamField } from "@/domain/fields"
 import { fullName, personLabel } from "@/domain/schedule"
 import {
@@ -150,7 +157,7 @@ function PersonTile({
   )
 }
 
-function RenameForm({
+export function RenameForm({
   person,
   onSave,
   onDone,
@@ -195,7 +202,7 @@ function RenameForm({
 }
 
 /** Dopisanie niezapisanej osoby do slotu po numerze albumu, bez przeciągania z panelu. */
-function AddPersonForm({
+export function AddPersonForm({
   slotId,
   people,
   onCommand,
@@ -404,7 +411,7 @@ export function BoardSlotRow({
 }
 
 /** Kafelek niezapisanego stoi za wszystkie brakujące zapisy osoby. */
-function MissingCount({ count }: { count: number }) {
+export function MissingCount({ count }: { count: number }) {
   return count > 1 ? <span className="font-normal text-muted-foreground"> ×{count}</span> : null
 }
 
@@ -424,12 +431,8 @@ export function UnenrolledPanel({
     data: { label: "Niezapisani" },
     collisionPriority: 1,
   })
-  const missingOf = Map.groupBy(
-    exam.people.filter((p) => p.slotId === null),
-    (p) => p.studentNumber,
-  )
-  const unenrolled = [...missingOf.values()].map((seats) => seats[0]!)
-  const shown = unenrolled.filter((p) => p.studentNumber.includes(filter.trim()))
+  const unenrolled = unenrolledSeats(exam.people)
+  const shown = unenrolled.filter((u) => u.seat.studentNumber.includes(filter.trim()))
   const many = hasManyRosters(exam.rosters)
 
   return (
@@ -455,17 +458,17 @@ export function UnenrolledPanel({
         onChange={(e) => setFilter(e.target.value)}
       />
       {exam.rosters.map((g) => {
-        const people = shown.filter((p) => p.rosterId === g.id)
+        const people = shown.filter((u) => u.seat.rosterId === g.id)
         return (
           <section key={g.id} className="grid gap-2">
             {many && <h3 className="text-sm font-bold">{g.name}</h3>}
             <div className="flex flex-wrap gap-2">
-              {people.map((p) => (
+              {people.map(({ seat, missing }) => (
                 <PersonTile
-                  key={p.studentNumber}
-                  person={p}
-                  badge={<MissingCount count={missingOf.get(p.studentNumber)!.length} />}
-                  highlighted={highlight(p)}
+                  key={seat.studentNumber}
+                  person={seat}
+                  badge={<MissingCount count={missing} />}
+                  highlighted={highlight(seat)}
                   onCommand={onCommand}
                 />
               ))}
