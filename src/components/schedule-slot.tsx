@@ -157,9 +157,10 @@ export function SlotBlock({
             onClick: () => setOpen(!open),
           }
         : undefined
+  // min-w-0: bez tego teksty z `truncate` (nowrap) rozpychają siatkę listy szerzej niż ekran telefonu.
   if (!action) {
     return (
-      <li>
+      <li className="min-w-0">
         <div className={className} style={style}>
           {body}
         </div>
@@ -167,7 +168,7 @@ export function SlotBlock({
     )
   }
   return (
-    <li>
+    <li className="min-w-0">
       <Button
         variant="ghost"
         {...action}

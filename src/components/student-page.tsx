@@ -37,8 +37,8 @@ export function StudentPage({
 /** Główna akcja strony studenta przyklejona do dołu ekranu. */
 export function StickyAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 p-4 backdrop-blur">
-      <Button size="lg" className="mx-auto flex w-full max-w-xl" onClick={onClick}>
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <Button size="lg" className="mx-auto flex h-12 w-full max-w-xl text-base" onClick={onClick}>
         {children}
       </Button>
     </div>

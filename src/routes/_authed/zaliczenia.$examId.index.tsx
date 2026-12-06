@@ -47,7 +47,11 @@ function ExamPage() {
         className="gap-6"
       >
         <div className="flex flex-wrap items-center gap-4 border-b pb-2">
-          <TabsList data-tour="exam-tabs" variant="line" className="flex-wrap">
+          <TabsList
+            data-tour="exam-tabs"
+            variant="line"
+            className="flex-wrap gap-y-3 group-data-horizontal/tabs:h-auto"
+          >
             <TabsTrigger value="sloty">Sloty ({exam.slots.length})</TabsTrigger>
             <TabsTrigger value="lista">
               Lista indeksów ({rosterPeople(exam.people).length})

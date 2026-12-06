@@ -63,7 +63,7 @@ export function EnrollmentBoard({ exam }: { exam: ExamDetail }) {
             className="max-w-sm bg-card"
           />
         </header>
-        <div className="grid items-start gap-4 md:grid-cols-[16rem_1fr]">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
           <UnenrolledPanel exam={exam} highlight={highlight} onCommand={run} />
           <div className="rounded-xl border bg-card">
             <Table>

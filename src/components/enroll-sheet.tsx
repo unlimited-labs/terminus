@@ -45,7 +45,7 @@ export function EnrollSheet({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-auto bottom-0 left-0 max-h-[88svh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none p-5 text-base sm:max-w-none data-open:zoom-in-100 data-open:slide-in-from-bottom-10">
+      <DialogContent className="top-auto bottom-0 left-0 max-h-[88svh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-base sm:max-w-none data-open:zoom-in-100 data-open:slide-in-from-bottom-10">
         <div className="mx-auto grid w-full max-w-xl gap-4">
           <DialogTitle className="text-xl font-extrabold">{title}</DialogTitle>
           {ticket ? (

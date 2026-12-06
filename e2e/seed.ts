@@ -186,6 +186,35 @@ async function livePickExam() {
   return id
 }
 
+/** Numery zamiast godzin i zajęty slot z długą publiczną odpowiedzią: na telefonie nie może rozpychać strony. */
+async function mobileExam() {
+  const id = await createExam(
+    "Telefon E2E",
+    2,
+    [
+      ["740001", "Przemysław", "Szewczykowski-Kopczyński"],
+      ["740002", "Bartłomiej", "Prętnikowski"],
+    ],
+    [at(24, 9), at(24, 9, 20)],
+    [
+      ["740001", 0],
+      ["740002", 0],
+    ],
+  )
+  await db.exam.update({
+    where: { id },
+    data: {
+      showSlotTimes: false,
+      fields: [{ id: "t", label: "Temat", required: false, public: true }],
+    },
+  })
+  await db.enrollment.updateMany({
+    where: { examId: id },
+    data: { answers: { t: "Audyt wybranej aplikacji internetowej i prezentacja wyników" } },
+  })
+  return id
+}
+
 /** Zaliczenie z adresami na liście; `requireEmailLogin` włączone, gdy `emailLogin`. */
 async function emailLoginExam(name: string, emailLogin: boolean) {
   const id = await createExam(
@@ -332,6 +361,7 @@ export async function seed(): Promise<Omit<E2EState, "databaseUrl">> {
     liveBoard: await board([]),
     liveQueue: await board([["500001", 0]]),
     liveDrag: await board(),
+    mobile: await mobileExam(),
   }
   await db.user.create({
     data: {
